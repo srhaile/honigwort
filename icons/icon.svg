@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" fill="none">
+  <rect width="512" height="512" rx="112" fill="#FFFBF0"/>
+  <rect x="12" y="12" width="488" height="488" rx="100" stroke="#F3E2B8" stroke-width="12"/>
+  <polygon points="256,56 429,156 429,356 256,456 83,356 83,156" fill="#E69F00" stroke="#D9822B" stroke-width="16" stroke-linejoin="round"/>
+  <polygon points="256,120 374,188 374,324 256,392 138,324 138,188" fill="#FFFBF0" opacity="0.94"/>
+  <!-- Wings -->
+  <ellipse cx="212" cy="216" rx="44" ry="26" transform="rotate(-24 212 216)" fill="#FFF0C4" stroke="#D9822B" stroke-width="10"/>
+  <ellipse cx="300" cy="216" rx="44" ry="26" transform="rotate(24 300 216)" fill="#FFF0C4" stroke="#D9822B" stroke-width="10"/>
+  <!-- Bee body -->
+  <ellipse cx="256" cy="272" rx="42" ry="52" fill="#2C221E"/>
+  <rect x="218" y="252" width="76" height="14" rx="7" fill="#E69F00"/>
+  <rect x="220" y="280" width="72" height="14" rx="7" fill="#E69F00"/>
+  <!-- Antennae -->
+  <path d="M238 224 C230 202 214 196 206 202" stroke="#2C221E" stroke-width="10" stroke-linecap="round"/>
+  <path d="M274 224 C282 202 298 196 306 202" stroke="#2C221E" stroke-width="10" stroke-linecap="round"/>
+</svg>

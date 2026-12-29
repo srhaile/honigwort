@@ -1,0 +1,2768 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="description" content="HonigWort — German A1–A2 Goethe vocabulary trainer with SM-2 spaced repetition, pronunciation audio, and offline PWA support." />
+  <meta name="theme-color" content="#E69F00" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="HonigWort" />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="./icons/icon.svg" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png" />
+  <link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon.png" />
+  <title>HonigWort — German A1–A2 Vocabulary &amp; SM-2 Spaced Repetition</title>
+  <style>
+    /* =====================================================================
+       1. DESIGN TOKENS & RESET (Zero external CSS dependencies)
+       ===================================================================== */
+    :root {
+      --bg-cream: #FFFBF0;
+      --bg-surface: #FFFFFF;
+      --bg-subtle: #FDF5DF;
+      --border-amber: #F3E2B8;
+      --border-strong: #E6C87A;
+      --text-espresso: #2C221E;
+      --text-muted: #6B5B53;
+      --honey-gold: #E69F00;
+      --honey-dark: #D9822B;
+      --honey-light: #FFF0C4;
+      --sage-good: #3B8246;
+      --sage-bg: #EAF5EC;
+      --sky-easy: #2B7CB3;
+      --sky-bg: #E8F3FA;
+      --crimson-again: #C93B2B;
+      --crimson-bg: #FDECEB;
+      --hard-orange: #C76A12;
+      --hard-bg: #FEF3E6;
+
+      --der-color: #1D6FA5;
+      --der-bg: #E6F2FA;
+      --die-color: #C44536;
+      --die-bg: #FCECE9;
+      --das-color: #2E7D47;
+      --das-bg: #E8F5EC;
+
+      --radius-sm: 8px;
+      --radius-md: 12px;
+      --radius-lg: 18px;
+      --shadow-sm: 0 2px 6px rgba(44, 34, 30, 0.05);
+      --shadow-md: 0 8px 24px rgba(44, 34, 30, 0.08);
+      --sidebar-w: 280px;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      height: 100%;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      background-color: var(--bg-cream);
+      color: var(--text-espresso);
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Subtle honeycomb SVG background pattern */
+    body {
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='100' viewBox='0 0 56 100'%3E%3Cpath d='M28 66L0 50L0 16L28 0L56 16L56 50L28 66L28 100' fill='none' stroke='%23E69F00' stroke-opacity='0.06' stroke-width='1.5'/%3E%3Cpath d='M28 0L28 34L0 50L0 84L28 100L56 84L56 50L28 34' fill='none' stroke='%23E69F00' stroke-opacity='0.06' stroke-width='1.5'/%3E%3C/svg%3E");
+    }
+
+    button, input, select {
+      font-family: inherit;
+      font-size: inherit;
+      color: inherit;
+    }
+
+    button {
+      cursor: pointer;
+      border: none;
+      background: none;
+    }
+
+    /* =====================================================================
+       2. TWO-COLUMN APP SHELL (Rock-solid Flexbox Layout)
+       ===================================================================== */
+    .app-shell {
+      display: flex;
+      min-height: 100vh;
+      width: 100%;
+    }
+
+    /* Left Settings Sidebar — Desktop Sticky */
+    .sidebar {
+      width: var(--sidebar-w);
+      flex-shrink: 0;
+      height: 100vh;
+      position: sticky;
+      top: 0;
+      overflow-y: auto;
+      background-color: var(--bg-surface);
+      border-right: 1px solid var(--border-amber);
+      padding: 20px 18px 28px;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+      z-index: 40;
+    }
+
+    .sidebar-brand {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding-bottom: 14px;
+      border-bottom: 1px solid var(--border-amber);
+    }
+
+    .brand-group {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .brand-logo {
+      width: 38px;
+      height: 38px;
+      flex-shrink: 0;
+    }
+
+    .brand-title {
+      font-size: 1.2rem;
+      font-weight: 800;
+      color: var(--text-espresso);
+      letter-spacing: -0.02em;
+      line-height: 1.1;
+    }
+
+    .brand-sub {
+      font-size: 0.72rem;
+      color: var(--text-muted);
+      font-weight: 600;
+    }
+
+    .btn-close-drawer {
+      display: none;
+      width: 32px;
+      height: 32px;
+      border-radius: var(--radius-sm);
+      align-items: center;
+      justify-content: center;
+      color: var(--text-muted);
+      background: var(--bg-subtle);
+      font-size: 1.1rem;
+      font-weight: 700;
+    }
+
+    .btn-close-drawer:hover {
+      background: var(--honey-light);
+      color: var(--text-espresso);
+    }
+
+    .setting-group {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .setting-label {
+      font-size: 0.72rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-muted);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .setting-value {
+      color: var(--honey-dark);
+      font-weight: 800;
+    }
+
+    /* Segmented button control */
+    .seg-control {
+      display: flex;
+      background: var(--bg-subtle);
+      border: 1px solid var(--border-amber);
+      border-radius: var(--radius-sm);
+      padding: 3px;
+      gap: 3px;
+    }
+
+    .seg-btn {
+      flex: 1;
+      padding: 7px 6px;
+      border-radius: 6px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      transition: all 0.15s ease;
+      text-align: center;
+    }
+
+    .seg-btn:hover {
+      color: var(--text-espresso);
+    }
+
+    .seg-btn.active {
+      background: var(--honey-gold);
+      color: #FFFFFF;
+      box-shadow: 0 2px 5px rgba(230, 159, 0, 0.3);
+    }
+
+    .sidebar-select {
+      width: 100%;
+      padding: 9px 11px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-amber);
+      background: var(--bg-subtle);
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: var(--text-espresso);
+      outline: none;
+      cursor: pointer;
+    }
+
+    .sidebar-select:focus {
+      border-color: var(--honey-gold);
+      box-shadow: 0 0 0 3px rgba(230, 159, 0, 0.18);
+    }
+
+    /* Toggle Switch */
+    .toggle-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 4px 0;
+      font-size: 0.85rem;
+      font-weight: 600;
+    }
+
+    .switch {
+      position: relative;
+      display: inline-block;
+      width: 42px;
+      height: 24px;
+      flex-shrink: 0;
+    }
+
+    .switch input {
+      opacity: 0;
+      width: 0;
+      height: 0;
+    }
+
+    .slider {
+      position: absolute;
+      cursor: pointer;
+      inset: 0;
+      background-color: #E2D5B5;
+      border-radius: 24px;
+      transition: 0.2s;
+    }
+
+    .slider::before {
+      content: "";
+      position: absolute;
+      height: 18px;
+      width: 18px;
+      left: 3px;
+      bottom: 3px;
+      background-color: #FFFFFF;
+      border-radius: 50%;
+      transition: 0.2s;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
+    }
+
+    .switch input:checked + .slider {
+      background-color: var(--honey-gold);
+    }
+
+    .switch input:checked + .slider::before {
+      transform: translateX(18px);
+    }
+
+    .sidebar-divider {
+      height: 1px;
+      background: var(--border-amber);
+      margin: 2px 0;
+    }
+
+    .sidebar-btn {
+      width: 100%;
+      padding: 9px 12px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-amber);
+      background: var(--bg-subtle);
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: var(--text-espresso);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      transition: all 0.15s ease;
+    }
+
+    .sidebar-btn:hover {
+      background: var(--honey-light);
+      border-color: var(--border-strong);
+    }
+
+    .sidebar-btn.danger {
+      background: var(--crimson-bg);
+      border-color: #F2C4C0;
+      color: var(--crimson-again);
+    }
+
+    .sidebar-btn.danger:hover {
+      background: #FAD7D4;
+    }
+
+    /* Backdrop for mobile drawer */
+    .drawer-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(44, 34, 30, 0.45);
+      z-index: 35;
+      backdrop-filter: blur(2px);
+    }
+
+    .drawer-backdrop.open {
+      display: block;
+    }
+
+    /* Main Content Area */
+    .main-area {
+      flex: 1;
+      min-width: 0;
+      padding: 24px 32px 48px;
+      overflow-x: hidden;
+      display: flex;
+      flex-direction: column;
+      gap: 24px;
+    }
+
+    /* Top Header & Nav Tabs inside Main Content */
+    .main-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 14px;
+      padding-bottom: 16px;
+      border-bottom: 1px solid var(--border-amber);
+    }
+
+    .mobile-header-left {
+      display: none;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .btn-open-drawer {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 8px 13px;
+      border-radius: var(--radius-sm);
+      background: var(--bg-surface);
+      border: 1px solid var(--border-amber);
+      font-size: 0.85rem;
+      font-weight: 700;
+      color: var(--text-espresso);
+      box-shadow: var(--shadow-sm);
+    }
+
+    .btn-open-drawer:hover {
+      background: var(--honey-light);
+    }
+
+    .nav-tabs {
+      display: flex;
+      gap: 8px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-amber);
+      padding: 4px;
+      border-radius: var(--radius-md);
+      box-shadow: var(--shadow-sm);
+    }
+
+    .nav-tab {
+      padding: 9px 18px;
+      border-radius: var(--radius-sm);
+      font-size: 0.88rem;
+      font-weight: 700;
+      color: var(--text-muted);
+      transition: all 0.15s ease;
+    }
+
+    .nav-tab:hover {
+      color: var(--text-espresso);
+      background: var(--bg-subtle);
+    }
+
+    .nav-tab.active {
+      background: var(--honey-gold);
+      color: #FFFFFF;
+      box-shadow: 0 2px 6px rgba(230, 159, 0, 0.3);
+    }
+
+    .header-stats {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .stat-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 7px 12px;
+      border-radius: 999px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-amber);
+      font-size: 0.8rem;
+      font-weight: 700;
+      box-shadow: var(--shadow-sm);
+    }
+
+    /* Views */
+    .view {
+      display: none;
+      width: 100%;
+    }
+
+    .view.active {
+      display: block;
+    }
+
+    /* =====================================================================
+       3. STUDY VIEW
+       ===================================================================== */
+    .study-container {
+      max-width: 680px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    .goal-strip {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-amber);
+      border-radius: var(--radius-md);
+      padding: 12px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .goal-info {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .goal-label-row {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.8rem;
+      font-weight: 700;
+      color: var(--text-muted);
+      margin-bottom: 6px;
+    }
+
+    .progress-track {
+      width: 100%;
+      height: 10px;
+      background: var(--bg-subtle);
+      border-radius: 999px;
+      overflow: hidden;
+      border: 1px solid var(--border-amber);
+    }
+
+    .progress-fill {
+      height: 100%;
+      background: linear-gradient(90deg, var(--honey-gold), var(--sage-good));
+      border-radius: 999px;
+      transition: width 0.35s ease;
+    }
+
+    .queue-badge {
+      flex-shrink: 0;
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: var(--honey-light);
+      border: 1px solid var(--border-strong);
+      font-size: 0.78rem;
+      font-weight: 800;
+      color: var(--honey-dark);
+    }
+
+    /* Flashcard 3D flip wrapper */
+    .card-scene {
+      perspective: 1200px;
+      width: 100%;
+    }
+
+    .flashcard {
+      position: relative;
+      width: 100%;
+      min-height: 320px;
+      background: var(--bg-surface);
+      border: 1.5px solid var(--border-amber);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-md);
+      padding: 28px 32px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      transition: transform 0.25s ease, box-shadow 0.25s ease;
+    }
+
+    .flashcard:hover {
+      box-shadow: 0 12px 30px rgba(44, 34, 30, 0.1);
+    }
+
+    .card-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .badge-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 0.72rem;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+    }
+
+    .pill-level {
+      background: var(--honey-light);
+      color: var(--honey-dark);
+      border: 1px solid var(--border-strong);
+    }
+
+    .pill-topic {
+      background: var(--bg-subtle);
+      color: var(--text-muted);
+      border: 1px solid var(--border-amber);
+    }
+
+    .pill-der {
+      background: var(--der-bg);
+      color: var(--der-color);
+      border: 1px solid #C2DFF2;
+    }
+
+    .pill-die {
+      background: var(--die-bg);
+      color: var(--die-color);
+      border: 1px solid #F3CBC6;
+    }
+
+    .pill-das {
+      background: var(--das-bg);
+      color: var(--das-color);
+      border: 1px solid #BDE2C8;
+    }
+
+    .pill-goethe-a1 {
+      background: #FFF3D1;
+      color: #9A5B00;
+      border: 1px solid #E6B84C;
+    }
+
+    .pill-goethe-a2 {
+      background: #FDEBD0;
+      color: #8C4A00;
+      border: 1px solid #DF9E42;
+    }
+
+    .pill-custom {
+      background: #F1EAFD;
+      color: #5D3A9B;
+      border: 1px solid #D4C2F0;
+    }
+
+    .btn-listen {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: var(--bg-subtle);
+      border: 1px solid var(--border-amber);
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: var(--text-espresso);
+      transition: all 0.15s ease;
+    }
+
+    .btn-listen:hover {
+      background: var(--honey-light);
+      border-color: var(--honey-gold);
+    }
+
+    .card-body {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 28px 0;
+      gap: 10px;
+    }
+
+    .card-prompt-word {
+      font-size: clamp(2rem, 4.5vw, 2.8rem);
+      font-weight: 800;
+      color: var(--text-espresso);
+      letter-spacing: -0.02em;
+      line-height: 1.15;
+    }
+
+    .card-sub-info {
+      font-size: 0.92rem;
+      color: var(--text-muted);
+      font-weight: 600;
+    }
+
+    .card-answer-block {
+      width: 100%;
+      margin-top: 18px;
+      padding-top: 18px;
+      border-top: 1.5px dashed var(--border-amber);
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      animation: fadeIn 0.25s ease;
+    }
+
+    .card-answer-block.visible {
+      display: flex;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .card-translation {
+      font-size: 1.55rem;
+      font-weight: 800;
+      color: var(--honey-dark);
+    }
+
+    .card-plural {
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      background: var(--bg-subtle);
+      padding: 3px 10px;
+      border-radius: 999px;
+    }
+
+    .card-example {
+      margin-top: 8px;
+      padding: 12px 16px;
+      border-radius: var(--radius-md);
+      background: var(--bg-cream);
+      border: 1px solid var(--border-amber);
+      width: 100%;
+      text-align: left;
+    }
+
+    .card-example-de {
+      font-size: 0.95rem;
+      font-weight: 700;
+      color: var(--text-espresso);
+      margin-bottom: 3px;
+    }
+
+    .card-example-en {
+      font-size: 0.85rem;
+      color: var(--text-muted);
+    }
+
+    /* Typing Mode */
+    .typing-area {
+      width: 100%;
+      max-width: 440px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-top: 8px;
+    }
+
+    .typing-row {
+      display: flex;
+      gap: 8px;
+    }
+
+    .typing-input {
+      flex: 1;
+      padding: 11px 14px;
+      border-radius: var(--radius-sm);
+      border: 1.5px solid var(--border-strong);
+      background: var(--bg-cream);
+      font-size: 1rem;
+      font-weight: 600;
+      outline: none;
+    }
+
+    .typing-input:focus {
+      border-color: var(--honey-gold);
+      box-shadow: 0 0 0 3px rgba(230, 159, 0, 0.2);
+    }
+
+    .typing-feedback {
+      font-size: 0.86rem;
+      font-weight: 700;
+      padding: 8px 12px;
+      border-radius: var(--radius-sm);
+      display: none;
+    }
+
+    .typing-feedback.correct {
+      display: block;
+      background: var(--sage-bg);
+      color: var(--sage-good);
+      border: 1px solid #B7DEC0;
+    }
+
+    .typing-feedback.almost {
+      display: block;
+      background: var(--hard-bg);
+      color: var(--hard-orange);
+      border: 1px solid #F5CEAA;
+    }
+
+    .typing-feedback.wrong {
+      display: block;
+      background: var(--crimson-bg);
+      color: var(--crimson-again);
+      border: 1px solid #F2C4C0;
+    }
+
+    .card-footer-actions {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      padding-top: 10px;
+      border-top: 1px solid var(--border-amber);
+    }
+
+    .btn-primary {
+      padding: 11px 22px;
+      border-radius: var(--radius-sm);
+      background: var(--honey-gold);
+      color: #FFFFFF;
+      font-size: 0.92rem;
+      font-weight: 700;
+      box-shadow: 0 3px 10px rgba(230, 159, 0, 0.3);
+      transition: all 0.15s ease;
+    }
+
+    .btn-primary:hover {
+      background: var(--honey-dark);
+      transform: translateY(-1px);
+    }
+
+    .btn-secondary {
+      padding: 10px 16px;
+      border-radius: var(--radius-sm);
+      background: var(--bg-subtle);
+      border: 1px solid var(--border-amber);
+      color: var(--text-espresso);
+      font-size: 0.85rem;
+      font-weight: 700;
+      transition: all 0.15s ease;
+    }
+
+    .btn-secondary:hover {
+      background: var(--honey-light);
+      border-color: var(--border-strong);
+    }
+
+    /* Rating Buttons (SM-2) */
+    .rating-grid {
+      display: none;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+    }
+
+    .rating-grid.visible {
+      display: grid;
+    }
+
+    .rate-btn {
+      padding: 12px 10px;
+      border-radius: var(--radius-md);
+      font-weight: 800;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 3px;
+      border: 1.5px solid transparent;
+      transition: transform 0.12s ease, box-shadow 0.12s ease;
+    }
+
+    .rate-btn:hover {
+      transform: translateY(-2px);
+      box-shadow: var(--shadow-sm);
+    }
+
+    .rate-btn small {
+      font-size: 0.72rem;
+      font-weight: 600;
+      opacity: 0.85;
+    }
+
+    .rate-again {
+      background: var(--crimson-bg);
+      color: var(--crimson-again);
+      border-color: #F2C4C0;
+    }
+
+    .rate-hard {
+      background: var(--hard-bg);
+      color: var(--hard-orange);
+      border-color: #F5CEAA;
+    }
+
+    .rate-good {
+      background: var(--sage-bg);
+      color: var(--sage-good);
+      border-color: #B7DEC0;
+    }
+
+    .rate-easy {
+      background: var(--sky-bg);
+      color: var(--sky-easy);
+      border-color: #BBDDF2;
+    }
+
+    /* Inline Learn Panel */
+    .learn-panel {
+      display: none;
+      background: var(--bg-surface);
+      border: 1.5px solid var(--honey-gold);
+      border-radius: var(--radius-md);
+      padding: 20px;
+      box-shadow: var(--shadow-sm);
+      animation: fadeIn 0.2s ease;
+    }
+
+    .learn-panel.open {
+      display: block;
+    }
+
+    .learn-panel-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 12px;
+    }
+
+    .learn-panel-title {
+      font-size: 1rem;
+      font-weight: 800;
+      color: var(--honey-dark);
+    }
+
+    .learn-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 12px;
+      font-size: 0.88rem;
+    }
+
+    .learn-box {
+      background: var(--bg-cream);
+      border: 1px solid var(--border-amber);
+      border-radius: var(--radius-sm);
+      padding: 12px;
+    }
+
+    .learn-box strong {
+      display: block;
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-muted);
+      margin-bottom: 4px;
+    }
+
+    .shortcuts-hint {
+      text-align: center;
+      font-size: 0.76rem;
+      color: var(--text-muted);
+    }
+
+    kbd {
+      display: inline-block;
+      padding: 1px 6px;
+      border-radius: 4px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-strong);
+      font-size: 0.72rem;
+      font-weight: 700;
+      color: var(--text-espresso);
+    }
+
+    /* Empty / Complete State */
+    .empty-state {
+      text-align: center;
+      background: var(--bg-surface);
+      border: 1.5px solid var(--border-amber);
+      border-radius: var(--radius-lg);
+      padding: 48px 24px;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .empty-state h2 {
+      font-size: 1.5rem;
+      margin: 12px 0 8px;
+    }
+
+    .empty-state p {
+      color: var(--text-muted);
+      max-width: 420px;
+      margin: 0 auto 20px;
+      font-size: 0.92rem;
+    }
+
+    /* =====================================================================
+       4. WORD EXPLORER VIEW
+       ===================================================================== */
+    .explorer-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 18px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-amber);
+      border-radius: var(--radius-md);
+      padding: 14px;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .search-input {
+      flex: 1;
+      min-width: 200px;
+      padding: 9px 14px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-amber);
+      background: var(--bg-cream);
+      font-size: 0.9rem;
+      outline: none;
+    }
+
+    .search-input:focus {
+      border-color: var(--honey-gold);
+    }
+
+    .filter-select {
+      padding: 9px 12px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-amber);
+      background: var(--bg-cream);
+      font-size: 0.85rem;
+      font-weight: 600;
+      outline: none;
+    }
+
+    .table-wrap {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-amber);
+      border-radius: var(--radius-md);
+      overflow-x: auto;
+      box-shadow: var(--shadow-sm);
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 640px;
+      font-size: 0.88rem;
+    }
+
+    th {
+      text-align: left;
+      padding: 12px 14px;
+      background: var(--bg-subtle);
+      border-bottom: 1px solid var(--border-amber);
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-muted);
+    }
+
+    td {
+      padding: 12px 14px;
+      border-bottom: 1px solid #F7ECD0;
+      vertical-align: middle;
+    }
+
+    tr:last-child td {
+      border-bottom: none;
+    }
+
+    tr:hover td {
+      background: #FFFDF6;
+    }
+
+    .status-badge {
+      display: inline-block;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 0.72rem;
+      font-weight: 700;
+    }
+
+    .status-new {
+      background: #F1ECE4;
+      color: #6B5B53;
+    }
+
+    .status-learning {
+      background: var(--honey-light);
+      color: var(--honey-dark);
+    }
+
+    .status-mastered {
+      background: var(--sage-bg);
+      color: var(--sage-good);
+    }
+
+    /* =====================================================================
+       5. PROGRESS DASHBOARD VIEW
+       ===================================================================== */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+      gap: 16px;
+      margin-bottom: 24px;
+    }
+
+    .stat-card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-amber);
+      border-radius: var(--radius-md);
+      padding: 20px;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .stat-card-label {
+      font-size: 0.76rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-muted);
+      margin-bottom: 6px;
+    }
+
+    .stat-card-value {
+      font-size: 1.9rem;
+      font-weight: 800;
+      color: var(--text-espresso);
+      line-height: 1.1;
+    }
+
+    .stat-card-sub {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      margin-top: 4px;
+    }
+
+    .dashboard-panel {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-amber);
+      border-radius: var(--radius-md);
+      padding: 22px;
+      box-shadow: var(--shadow-sm);
+      margin-bottom: 20px;
+    }
+
+    .dashboard-panel h3 {
+      font-size: 1.05rem;
+      font-weight: 800;
+      margin-bottom: 14px;
+    }
+
+    .hive-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(185px, 1fr));
+      gap: 14px;
+    }
+
+    .hive-card {
+      background: var(--bg-cream);
+      border: 1px solid var(--border-amber);
+      border-radius: var(--radius-md);
+      padding: 14px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .hive-hex {
+      width: 52px;
+      height: 52px;
+      flex-shrink: 0;
+    }
+
+    .hive-meta {
+      min-width: 0;
+    }
+
+    .hive-name {
+      font-size: 0.84rem;
+      font-weight: 800;
+      color: var(--text-espresso);
+      line-height: 1.2;
+    }
+
+    .hive-stats {
+      font-size: 0.75rem;
+      color: var(--text-muted);
+      margin-top: 3px;
+    }
+
+    /* =====================================================================
+       6. MODAL & TOAST
+       ===================================================================== */
+    .modal-overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(44, 34, 30, 0.5);
+      z-index: 60;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .modal-overlay.open {
+      display: flex;
+    }
+
+    .modal-box {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-amber);
+      border-radius: var(--radius-lg);
+      padding: 24px;
+      max-width: 400px;
+      width: 100%;
+      box-shadow: var(--shadow-md);
+    }
+
+    .modal-box h3 {
+      font-size: 1.15rem;
+      margin-bottom: 8px;
+    }
+
+    .modal-box p {
+      font-size: 0.88rem;
+      color: var(--text-muted);
+      margin-bottom: 18px;
+    }
+
+    .modal-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 24px;
+      right: 24px;
+      background: var(--text-espresso);
+      color: #FFFFFF;
+      padding: 11px 18px;
+      border-radius: var(--radius-sm);
+      font-size: 0.85rem;
+      font-weight: 600;
+      box-shadow: var(--shadow-md);
+      z-index: 70;
+      opacity: 0;
+      transform: translateY(10px);
+      pointer-events: none;
+      transition: all 0.2s ease;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    /* =====================================================================
+       7. RESPONSIVE MOBILE (< 900px)
+       ===================================================================== */
+    @media (max-width: 899px) {
+      .sidebar {
+        position: fixed;
+        top: 0;
+        left: 0;
+        height: 100vh;
+        transform: translateX(-100%);
+        transition: transform 0.25s ease;
+        box-shadow: var(--shadow-md);
+      }
+
+      .sidebar.open {
+        transform: translateX(0);
+      }
+
+      .btn-close-drawer {
+        display: inline-flex;
+      }
+
+      .mobile-header-left {
+        display: flex;
+      }
+
+      .main-area {
+        padding: 16px 16px 40px;
+      }
+
+      .flashcard {
+        padding: 20px 18px;
+        min-height: 290px;
+      }
+
+      .rating-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+
+      .nav-tab {
+        padding: 8px 12px;
+        font-size: 0.82rem;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Mobile Drawer Backdrop -->
+  <div class="drawer-backdrop" id="drawerBackdrop" onclick="closeDrawer()"></div>
+
+  <div class="app-shell">
+    <!-- ==================== LEFT SETTINGS SIDEBAR ==================== -->
+    <aside class="sidebar" id="settingsSidebar" aria-label="Settings Sidebar">
+      <div class="sidebar-brand">
+        <div class="brand-group">
+          <svg class="brand-logo" viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+            <polygon points="20,2 36,11 36,29 20,38 4,29 4,11" fill="#E69F00" stroke="#D9822B" stroke-width="2"/>
+            <polygon points="20,8 30,14 30,26 20,32 10,26 10,14" fill="#FFFBF0" opacity="0.9"/>
+            <circle cx="20" cy="20" r="5" fill="#2C221E"/>
+            <path d="M13 17C14 13 18 13 19 16" stroke="#E69F00" stroke-width="1.8" stroke-linecap="round"/>
+            <path d="M27 17C26 13 22 13 21 16" stroke="#E69F00" stroke-width="1.8" stroke-linecap="round"/>
+          </svg>
+          <div>
+            <div class="brand-title">HonigWort</div>
+            <div class="brand-sub">German A1–A2 Apiary</div>
+          </div>
+        </div>
+        <button class="btn-close-drawer" onclick="closeDrawer()" aria-label="Close Settings">✕</button>
+      </div>
+
+      <!-- 1. Study Direction -->
+      <div class="setting-group">
+        <div class="setting-label">Study Direction</div>
+        <div class="seg-control">
+          <button class="seg-btn active" id="dir-de-en" onclick="setSetting('direction', 'de-en')">DE → EN</button>
+          <button class="seg-btn" id="dir-en-de" onclick="setSetting('direction', 'en-de')">EN → DE</button>
+          <button class="seg-btn" id="dir-mixed" onclick="setSetting('direction', 'mixed')">Mixed</button>
+        </div>
+      </div>
+
+      <!-- 2. Source / Deck Filter -->
+      <div class="setting-group">
+        <label class="setting-label" for="deckSelect">Source / Deck</label>
+        <select class="sidebar-select" id="deckSelect" onchange="setFilter('deck', this.value)">
+          <option value="all">All Decks</option>
+          <option value="Goethe A1">Goethe A1 (Start Deutsch 1)</option>
+          <option value="Goethe A2">Goethe A2 (Goethe-Zertifikat A2)</option>
+          <option value="Custom">Custom Imported</option>
+        </select>
+      </div>
+
+      <!-- 3. CEFR Level -->
+      <div class="setting-group">
+        <label class="setting-label" for="levelSelect">CEFR Level</label>
+        <select class="sidebar-select" id="levelSelect" onchange="setFilter('level', this.value)">
+          <option value="all">All Levels (A1 &amp; A2)</option>
+          <option value="A1">A1 — Beginner</option>
+          <option value="A2">A2 — Elementary</option>
+        </select>
+      </div>
+
+      <!-- 4. Topic / Hive Filter -->
+      <div class="setting-group">
+        <label class="setting-label" for="topicSelect">Topic / Hive Filter</label>
+        <select class="sidebar-select" id="topicSelect" onchange="setFilter('topic', this.value)">
+          <option value="all">All Topics (13 Hives)</option>
+        </select>
+      </div>
+
+      <!-- 5. Quiz Mode -->
+      <div class="setting-group">
+        <div class="setting-label">Quiz Mode</div>
+        <div class="seg-control">
+          <button class="seg-btn active" id="mode-flip" onclick="setSetting('quizMode', 'flip')">Flip Card</button>
+          <button class="seg-btn" id="mode-type" onclick="setSetting('quizMode', 'type')">Type Answer</button>
+        </div>
+      </div>
+
+      <!-- 6. Daily Nectar Goal -->
+      <div class="setting-group">
+        <div class="setting-label">
+          Daily Nectar Goal
+          <span class="setting-value" id="goalSettingLabel">20 / day</span>
+        </div>
+        <div class="seg-control">
+          <button class="seg-btn" data-goal="10" onclick="setSetting('dailyGoal', 10)">10</button>
+          <button class="seg-btn active" data-goal="20" onclick="setSetting('dailyGoal', 20)">20</button>
+          <button class="seg-btn" data-goal="30" onclick="setSetting('dailyGoal', 30)">30</button>
+          <button class="seg-btn" data-goal="50" onclick="setSetting('dailyGoal', 50)">50</button>
+        </div>
+      </div>
+
+      <div class="sidebar-divider"></div>
+
+      <!-- 7. Audio Settings -->
+      <div class="setting-group">
+        <div class="setting-label">Audio &amp; Pronunciation</div>
+        <label class="toggle-row">
+          <span>Auto-play German</span>
+          <span class="switch">
+            <input type="checkbox" id="autoPlayToggle" onchange="setSetting('autoPlay', this.checked)" />
+            <span class="slider"></span>
+          </span>
+        </label>
+        <div class="setting-label" style="margin-top:4px;">
+          Speech Speed
+          <span class="setting-value" id="speedSettingLabel">1.0x</span>
+        </div>
+        <div class="seg-control">
+          <button class="seg-btn" data-speed="0.75" onclick="setSetting('speechRate', 0.75)">0.75x</button>
+          <button class="seg-btn active" data-speed="1" onclick="setSetting('speechRate', 1)">1.0x</button>
+          <button class="seg-btn" data-speed="1.25" onclick="setSetting('speechRate', 1.25)">1.25x</button>
+        </div>
+      </div>
+
+      <div class="sidebar-divider"></div>
+
+      <!-- 8. Data & Progress -->
+      <div class="setting-group">
+        <div class="setting-label">Data &amp; Vocabulary</div>
+        <button class="sidebar-btn" id="installAppBtn" style="display:none;background:var(--honey-light);border-color:var(--border-strong);color:var(--honey-dark);" onclick="triggerPwaInstall()">📲 Install HonigWort App</button>
+        <button class="sidebar-btn" onclick="openImportVocabModal()">📥 Import Goethe CSV / Text</button>
+        <button class="sidebar-btn" onclick="exportData()">⬇ Export Progress (JSON)</button>
+        <label class="sidebar-btn" style="cursor:pointer;">
+          ⬆ Import Progress (JSON)
+          <input type="file" accept=".json" style="display:none" onchange="importData(event)" />
+        </label>
+        <button class="sidebar-btn danger" onclick="openResetModal()">Reset Progress</button>
+      </div>
+    </aside>
+
+    <!-- ==================== MAIN CONTENT AREA ==================== -->
+    <main class="main-area">
+      <!-- Top Header with Navigation Tabs -->
+      <header class="main-header">
+        <div class="mobile-header-left">
+          <button class="btn-open-drawer" onclick="openDrawer()" aria-label="Open Settings">
+            ⚙ Settings
+          </button>
+        </div>
+
+        <nav class="nav-tabs" aria-label="Main Navigation">
+          <button class="nav-tab active" data-view="study" onclick="switchView('study')">Study</button>
+          <button class="nav-tab" data-view="explorer" onclick="switchView('explorer')">Word Explorer</button>
+          <button class="nav-tab" data-view="dashboard" onclick="switchView('dashboard')">Progress</button>
+        </nav>
+
+        <div class="header-stats">
+          <span class="stat-pill" title="Current Daily Streak">🔥 <span id="headerStreak">0</span>d</span>
+          <span class="stat-pill" title="Daily Nectar Goal">🍯 <span id="headerGoal">0/20</span></span>
+        </div>
+      </header>
+
+      <!-- ==================== STUDY VIEW ==================== -->
+      <section class="view active" id="view-study">
+        <div class="study-container">
+          <!-- Daily Goal Strip -->
+          <div class="goal-strip">
+            <div class="goal-info">
+              <div class="goal-label-row">
+                <span>Daily Nectar Goal</span>
+                <span id="studyGoalText">0 / 20 reviews today</span>
+              </div>
+              <div class="progress-track">
+                <div class="progress-fill" id="studyGoalBar" style="width:0%"></div>
+              </div>
+            </div>
+            <div class="queue-badge" id="queueBadge">0 due</div>
+          </div>
+
+          <!-- Flashcard Area -->
+          <div id="studyCardArea"></div>
+
+          <!-- Inline Learn Panel -->
+          <div class="learn-panel" id="learnPanel">
+            <div class="learn-panel-header">
+              <div class="learn-panel-title">🐝 Learn This Word</div>
+              <button class="btn-secondary" style="padding:5px 10px;font-size:0.75rem;" onclick="closeLearnPanel()">Close</button>
+            </div>
+            <div class="learn-grid" id="learnPanelContent"></div>
+          </div>
+
+          <!-- Keyboard Shortcuts Hint -->
+          <div class="shortcuts-hint">
+            Shortcuts: <kbd>Space</kbd> Flip &nbsp;·&nbsp; <kbd>1</kbd>–<kbd>4</kbd> Rate &nbsp;·&nbsp; <kbd>L</kbd> Listen
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== WORD EXPLORER VIEW ==================== -->
+      <section class="view" id="view-explorer">
+        <div class="explorer-toolbar">
+          <input type="text" class="search-input" id="explorerSearch" placeholder="Search German, English, or topic..." oninput="renderExplorer()" />
+          <select class="filter-select" id="explorerDeck" onchange="renderExplorer()">
+            <option value="all">All Decks</option>
+            <option value="Goethe A1">Goethe A1</option>
+            <option value="Goethe A2">Goethe A2</option>
+            <option value="Custom">Custom</option>
+          </select>
+          <select class="filter-select" id="explorerLevel" onchange="renderExplorer()">
+            <option value="all">All Levels</option>
+            <option value="A1">A1</option>
+            <option value="A2">A2</option>
+          </select>
+          <select class="filter-select" id="explorerStatus" onchange="renderExplorer()">
+            <option value="all">All Statuses</option>
+            <option value="new">New</option>
+            <option value="learning">Learning</option>
+            <option value="mastered">Mastered</option>
+          </select>
+          <button class="btn-secondary" onclick="openImportVocabModal()">📥 Import CSV</button>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>German</th>
+                <th>English</th>
+                <th>Deck / Level</th>
+                <th>Topic</th>
+                <th>Status</th>
+                <th>Audio</th>
+              </tr>
+            </thead>
+            <tbody id="explorerBody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- ==================== PROGRESS DASHBOARD VIEW ==================== -->
+      <section class="view" id="view-dashboard">
+        <div class="dashboard-panel">
+          <h3>Daily Nectar Goal</h3>
+          <div class="goal-label-row" style="margin-bottom:8px;">
+            <span id="dashGoalText">0 / 20 reviews today</span>
+            <span id="dashGoalPct">0%</span>
+          </div>
+          <div class="progress-track" style="height:14px;">
+            <div class="progress-fill" id="dashGoalBar" style="width:0%"></div>
+          </div>
+        </div>
+
+        <div class="stats-grid">
+          <div class="stat-card">
+            <div class="stat-card-label">Reviewed Today</div>
+            <div class="stat-card-value" id="statToday">0</div>
+            <div class="stat-card-sub">Nectar drops collected</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-card-label">Daily Streak</div>
+            <div class="stat-card-value" id="statStreak">0</div>
+            <div class="stat-card-sub">Consecutive days</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-card-label">Mastered Words</div>
+            <div class="stat-card-value" id="statMastered">0</div>
+            <div class="stat-card-sub" id="statMasteredSub">of 0 total words</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-card-label">Retention Rate</div>
+            <div class="stat-card-value" id="statRetention">—</div>
+            <div class="stat-card-sub">Good / Easy ratings</div>
+          </div>
+        </div>
+
+        <div class="dashboard-panel">
+          <h3>Hive Mastery by Topic</h3>
+          <div class="hive-grid" id="hiveGrid"></div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Goethe CSV / Text Import Modal -->
+  <div class="modal-overlay" id="importVocabModal">
+    <div class="modal-box" style="max-width:560px;">
+      <h3>📥 Import Goethe CSV / Text List</h3>
+      <p style="margin-bottom:10px;">Paste comma- or tab-separated lines (<code>German, English, Level, Topic, Example</code>) or upload a <code>.csv</code>/<code>.txt</code> file. Imported words are saved to <code>localStorage</code> under the <b>Custom</b> deck.</p>
+      <textarea id="csvImportInput" rows="7" style="width:100%;padding:10px;border-radius:8px;border:1px solid var(--border-amber);background:var(--bg-cream);font-family:monospace;font-size:0.82rem;margin-bottom:10px;outline:none;" placeholder="der Imker, beekeeper, A2, Work &amp; School, Der Imker erntet Honig.&#10;die Biene, bee, A1, Weather &amp; Nature, Die Biene fliegt zur Blume."></textarea>
+      <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;">
+        <label class="btn-secondary" style="cursor:pointer;font-size:0.8rem;">
+          📄 Choose .csv / .txt
+          <input type="file" accept=".csv,.txt" style="display:none" onchange="handleVocabFileUpload(event)" />
+        </label>
+        <div class="modal-actions">
+          <button class="btn-secondary" onclick="closeImportVocabModal()">Cancel</button>
+          <button class="btn-primary" style="padding:10px 18px;" onclick="processVocabImport()">Import Words</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Reset Confirmation Modal -->
+  <div class="modal-overlay" id="resetModal">
+    <div class="modal-box">
+      <h3>Reset All Progress?</h3>
+      <p>This will permanently clear all SM-2 spaced repetition intervals, your daily streak, and review stats. Consider exporting a JSON backup first.</p>
+      <div class="modal-actions">
+        <button class="btn-secondary" onclick="closeResetModal()">Cancel</button>
+        <button class="sidebar-btn danger" style="width:auto;padding:10px 18px;" onclick="confirmReset()">Yes, Reset</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div class="toast" id="toast"></div>
+
+  <script>
+    // =========================================================================
+    // 1. CURATED GOETHE A1–A2 GERMAN–ENGLISH VOCABULARY BANK (13 TOPICS)
+    // =========================================================================
+    const TOPICS = [
+      'Greetings & Basics',
+      'Personal & Family',
+      'Numbers & Time',
+      'Food & Drink',
+      'Shopping & Money',
+      'Home & Household',
+      'Travel & Directions',
+      'Work & School',
+      'Health & Body',
+      'Leisure & Hobbies',
+      'Weather & Nature',
+      'Common Verbs',
+      'Essential Adjectives'
+    ];
+
+    const BASE_VOCAB = [
+      // --- 1. Greetings & Basics ---
+      { id: 1, de: 'Guten Morgen', en: 'Good morning', art: '', plural: '', pos: 'phrase', level: 'A1', topic: 'Greetings & Basics', exDe: 'Guten Morgen, wie geht es Ihnen?', exEn: 'Good morning, how are you?' },
+      { id: 2, de: 'Entschuldigung', en: 'Excuse me / Sorry', art: 'die', plural: 'die Entschuldigungen', pos: 'noun', level: 'A1', topic: 'Greetings & Basics', exDe: 'Entschuldigung, wo ist der Bahnhof?', exEn: 'Excuse me, where is the train station?' },
+      { id: 3, de: 'danke', en: 'thank you', art: '', plural: '', pos: 'interjection', level: 'A1', topic: 'Greetings & Basics', exDe: 'Danke für deine Hilfe!', exEn: 'Thank you for your help!' },
+      { id: 4, de: 'bitte', en: 'please / you are welcome', art: '', plural: '', pos: 'adverb', level: 'A1', topic: 'Greetings & Basics', exDe: 'Einen Kaffee, bitte.', exEn: 'A coffee, please.' },
+      { id: 5, de: 'vielleicht', en: 'maybe / perhaps', art: '', plural: '', pos: 'adverb', level: 'A1', topic: 'Greetings & Basics', exDe: 'Vielleicht kommen wir morgen.', exEn: 'Maybe we will come tomorrow.' },
+      { id: 6, de: 'natürlich', en: 'of course / naturally', art: '', plural: '', pos: 'adverb', level: 'A1', topic: 'Greetings & Basics', exDe: 'Natürlich kannst du mitkommen.', exEn: 'Of course you can come along.' },
+      { id: 7, de: 'Antwort', en: 'answer', art: 'die', plural: 'die Antworten', pos: 'noun', level: 'A1', topic: 'Greetings & Basics', exDe: 'Die Antwort ist richtig.', exEn: 'The answer is correct.' },
+      { id: 8, de: 'Frage', en: 'question', art: 'die', plural: 'die Fragen', pos: 'noun', level: 'A1', topic: 'Greetings & Basics', exDe: 'Ich habe eine kurze Frage.', exEn: 'I have a quick question.' },
+      { id: 9, de: 'Willkommen', en: 'welcome', art: '', plural: '', pos: 'interjection', level: 'A1', topic: 'Greetings & Basics', exDe: 'Herzlich willkommen in Berlin!', exEn: 'Warm welcome to Berlin!' },
+      { id: 10, de: 'Tschüss', en: 'bye', art: '', plural: '', pos: 'interjection', level: 'A1', topic: 'Greetings & Basics', exDe: 'Tschüss, bis morgen!', exEn: 'Bye, see you tomorrow!' },
+      { id: 11, de: 'eigentlich', en: 'actually', art: '', plural: '', pos: 'adverb', level: 'A2', topic: 'Greetings & Basics', exDe: 'Eigentlich wollte ich zu Hause bleiben.', exEn: 'Actually, I wanted to stay at home.' },
+      { id: 12, de: 'Nachricht', en: 'message / news', art: 'die', plural: 'die Nachrichten', pos: 'noun', level: 'A2', topic: 'Greetings & Basics', exDe: 'Hast du meine Nachricht gelesen?', exEn: 'Did you read my message?' },
+      { id: 13, de: 'Gespräch', en: 'conversation', art: 'das', plural: 'die Gespräche', pos: 'noun', level: 'A2', topic: 'Greetings & Basics', exDe: 'Wir hatten ein gutes Gespräch.', exEn: 'We had a good conversation.' },
+      { id: 14, de: 'Meinung', en: 'opinion', art: 'die', plural: 'die Meinungen', pos: 'noun', level: 'A2', topic: 'Greetings & Basics', exDe: 'Was ist deine Meinung dazu?', exEn: 'What is your opinion on that?' },
+      { id: 15, de: 'Beispiel', en: 'example', art: 'das', plural: 'die Beispiele', pos: 'noun', level: 'A2', topic: 'Greetings & Basics', exDe: 'Zum Beispiel trinke ich gern Tee.', exEn: 'For example, I like drinking tea.' },
+      { id: 16, de: 'Grund', en: 'reason', art: 'der', plural: 'die Gründe', pos: 'noun', level: 'A2', topic: 'Greetings & Basics', exDe: 'Es gibt einen guten Grund dafür.', exEn: 'There is a good reason for that.' },
+      { id: 17, de: 'Hilfe', en: 'help', art: 'die', plural: '', pos: 'noun', level: 'A1', topic: 'Greetings & Basics', exDe: 'Vielen Dank für Ihre Hilfe.', exEn: 'Many thanks for your help.' },
+      { id: 18, de: 'Idee', en: 'idea', art: 'die', plural: 'die Ideen', pos: 'noun', level: 'A2', topic: 'Greetings & Basics', exDe: 'Das ist eine tolle Idee!', exEn: 'That is a great idea!' },
+
+      // --- 2. Personal & Family ---
+      { id: 19, de: 'Familie', en: 'family', art: 'die', plural: 'die Familien', pos: 'noun', level: 'A1', topic: 'Personal & Family', exDe: 'Meine Familie wohnt in München.', exEn: 'My family lives in Munich.' },
+      { id: 20, de: 'Mutter', en: 'mother', art: 'die', plural: 'die Mütter', pos: 'noun', level: 'A1', topic: 'Personal & Family', exDe: 'Meine Mutter kocht sehr gut.', exEn: 'My mother cooks very well.' },
+      { id: 21, de: 'Vater', en: 'father', art: 'der', plural: 'die Väter', pos: 'noun', level: 'A1', topic: 'Personal & Family', exDe: 'Mein Vater arbeitet in Köln.', exEn: 'My father works in Cologne.' },
+      { id: 22, de: 'Bruder', en: 'brother', art: 'der', plural: 'die Brüder', pos: 'noun', level: 'A1', topic: 'Personal & Family', exDe: 'Ich habe einen jüngeren Bruder.', exEn: 'I have a younger brother.' },
+      { id: 23, de: 'Schwester', en: 'sister', art: 'die', plural: 'die Schwestern', pos: 'noun', level: 'A1', topic: 'Personal & Family', exDe: 'Meine Schwester studiert Medizin.', exEn: 'My sister studies medicine.' },
+      { id: 24, de: 'Kind', en: 'child', art: 'das', plural: 'die Kinder', pos: 'noun', level: 'A1', topic: 'Personal & Family', exDe: 'Die Kinder spielen im Garten.', exEn: 'The children are playing in the garden.' },
+      { id: 25, de: 'Freund', en: 'friend (male)', art: 'der', plural: 'die Freunde', pos: 'noun', level: 'A1', topic: 'Personal & Family', exDe: 'Er ist ein guter Freund von mir.', exEn: 'He is a good friend of mine.' },
+      { id: 26, de: 'Freundin', en: 'friend (female) / girlfriend', art: 'die', plural: 'die Freundinnen', pos: 'noun', level: 'A1', topic: 'Personal & Family', exDe: 'Meine Freundin kommt aus Wien.', exEn: 'My friend is from Vienna.' },
+      { id: 27, de: 'Name', en: 'name', art: 'der', plural: 'die Namen', pos: 'noun', level: 'A1', topic: 'Personal & Family', exDe: 'Wie ist Ihr Name?', exEn: 'What is your name?' },
+      { id: 28, de: 'Alter', en: 'age', art: 'das', plural: '', pos: 'noun', level: 'A1', topic: 'Personal & Family', exDe: 'In diesem Alter lernt man schnell.', exEn: 'At this age you learn fast.' },
+      { id: 29, de: 'Eltern', en: 'parents', art: 'die', plural: 'die Eltern', pos: 'noun', level: 'A1', topic: 'Personal & Family', exDe: 'Meine Eltern besuchen uns morgen.', exEn: 'My parents are visiting us tomorrow.' },
+      { id: 30, de: 'Großeltern', en: 'grandparents', art: 'die', plural: 'die Großeltern', pos: 'noun', level: 'A2', topic: 'Personal & Family', exDe: 'Wir fahren zu den Großeltern.', exEn: 'We are driving to our grandparents.' },
+      { id: 31, de: 'Nachbar', en: 'neighbor', art: 'der', plural: 'die Nachbarn', pos: 'noun', level: 'A2', topic: 'Personal & Family', exDe: 'Unser Nachbar hält Bienen.', exEn: 'Our neighbor keeps bees.' },
+      { id: 32, de: 'Gast', en: 'guest', art: 'der', plural: 'die Gäste', pos: 'noun', level: 'A2', topic: 'Personal & Family', exDe: 'Wir haben heute Abend Gäste.', exEn: 'We have guests tonight.' },
+      { id: 33, de: 'Mensch', en: 'person / human', art: 'der', plural: 'die Menschen', pos: 'noun', level: 'A2', topic: 'Personal & Family', exDe: 'Er ist ein sehr netter Mensch.', exEn: 'He is a very nice person.' },
+      { id: 34, de: 'Hochzeit', en: 'wedding', art: 'die', plural: 'die Hochzeiten', pos: 'noun', level: 'A2', topic: 'Personal & Family', exDe: 'Die Hochzeit ist im Juni.', exEn: 'The wedding is in June.' },
+      { id: 35, de: 'Geburtstag', en: 'birthday', art: 'der', plural: 'die Geburtstage', pos: 'noun', level: 'A1', topic: 'Personal & Family', exDe: 'Alles Gute zum Geburtstag!', exEn: 'Happy birthday!' },
+      { id: 36, de: 'Adresse', en: 'address', art: 'die', plural: 'die Adressen', pos: 'noun', level: 'A1', topic: 'Personal & Family', exDe: 'Können Sie mir Ihre Adresse geben?', exEn: 'Can you give me your address?' },
+
+      // --- 3. Numbers & Time ---
+      { id: 37, de: 'heute', en: 'today', art: '', plural: '', pos: 'adverb', level: 'A1', topic: 'Numbers & Time', exDe: 'Heute ist ein schöner Tag.', exEn: 'Today is a nice day.' },
+      { id: 38, de: 'morgen', en: 'tomorrow', art: '', plural: '', pos: 'adverb', level: 'A1', topic: 'Numbers & Time', exDe: 'Wir sehen uns morgen früh.', exEn: 'See you tomorrow morning.' },
+      { id: 39, de: 'gestern', en: 'yesterday', art: '', plural: '', pos: 'adverb', level: 'A1', topic: 'Numbers & Time', exDe: 'Gestern hat es geregnet.', exEn: 'Yesterday it rained.' },
+      { id: 40, de: 'Stunde', en: 'hour', art: 'die', plural: 'die Stunden', pos: 'noun', level: 'A1', topic: 'Numbers & Time', exDe: 'Der Kurs dauert eine Stunde.', exEn: 'The course lasts one hour.' },
+      { id: 41, de: 'Minute', en: 'minute', art: 'die', plural: 'die Minuten', pos: 'noun', level: 'A1', topic: 'Numbers & Time', exDe: 'Ich bin in fünf Minuten da.', exEn: 'I will be there in five minutes.' },
+      { id: 42, de: 'Woche', en: 'week', art: 'die', plural: 'die Wochen', pos: 'noun', level: 'A1', topic: 'Numbers & Time', exDe: 'Nächste Woche habe ich Urlaub.', exEn: 'Next week I have vacation.' },
+      { id: 43, de: 'Monat', en: 'month', art: 'der', plural: 'die Monate', pos: 'noun', level: 'A1', topic: 'Numbers & Time', exDe: 'Der Mai ist ein warmer Monat.', exEn: 'May is a warm month.' },
+      { id: 44, de: 'Jahr', en: 'year', art: 'das', plural: 'die Jahre', pos: 'noun', level: 'A1', topic: 'Numbers & Time', exDe: 'Dieses Jahr lerne ich Deutsch.', exEn: 'This year I am learning German.' },
+      { id: 45, de: 'Uhr', en: 'clock / o’clock', art: 'die', plural: 'die Uhren', pos: 'noun', level: 'A1', topic: 'Numbers & Time', exDe: 'Es ist genau zwölf Uhr.', exEn: 'It is exactly twelve o’clock.' },
+      { id: 46, de: 'Wochenende', en: 'weekend', art: 'das', plural: 'die Wochenenden', pos: 'noun', level: 'A1', topic: 'Numbers & Time', exDe: 'Schönes Wochenende!', exEn: 'Have a nice weekend!' },
+      { id: 47, de: 'sofort', en: 'immediately', art: '', plural: '', pos: 'adverb', level: 'A2', topic: 'Numbers & Time', exDe: 'Ich komme sofort!', exEn: 'I am coming immediately!' },
+      { id: 48, de: 'pünktlich', en: 'punctual / on time', art: '', plural: '', pos: 'adjective', level: 'A2', topic: 'Numbers & Time', exDe: 'Der Bus kommt immer pünktlich.', exEn: 'The bus always arrives on time.' },
+      { id: 49, de: 'später', en: 'later', art: '', plural: '', pos: 'adverb', level: 'A2', topic: 'Numbers & Time', exDe: 'Wir reden später weiter.', exEn: 'We will talk more later.' },
+      { id: 50, de: 'manchmal', en: 'sometimes', art: '', plural: '', pos: 'adverb', level: 'A2', topic: 'Numbers & Time', exDe: 'Manchmal trinke ich Tee mit Honig.', exEn: 'Sometimes I drink tea with honey.' },
+      { id: 51, de: 'Kalender', en: 'calendar', art: 'der', plural: 'die Kalender', pos: 'noun', level: 'A2', topic: 'Numbers & Time', exDe: 'Ich trage den Termin in den Kalender ein.', exEn: 'I enter the appointment in the calendar.' },
+      { id: 52, de: 'Hälfte', en: 'half', art: 'die', plural: 'die Hälften', pos: 'noun', level: 'A2', topic: 'Numbers & Time', exDe: 'Die Hälfte ist schon fertig.', exEn: 'Half is already finished.' },
+      { id: 53, de: 'immer', en: 'always', art: '', plural: '', pos: 'adverb', level: 'A1', topic: 'Numbers & Time', exDe: 'Er ist immer freundlich.', exEn: 'He is always friendly.' },
+      { id: 54, de: 'oft', en: 'often', art: '', plural: '', pos: 'adverb', level: 'A1', topic: 'Numbers & Time', exDe: 'Wir gehen oft spazieren.', exEn: 'We often go for a walk.' },
+
+      // --- 4. Food & Drink ---
+      { id: 55, de: 'Honig', en: 'honey', art: 'der', plural: 'die Honige', pos: 'noun', level: 'A1', topic: 'Food & Drink', exDe: 'Ich esse gern Brot mit Honig.', exEn: 'I like eating bread with honey.' },
+      { id: 56, de: 'Brot', en: 'bread', art: 'das', plural: 'die Brote', pos: 'noun', level: 'A1', topic: 'Food & Drink', exDe: 'Das frische Brot riecht wunderbar.', exEn: 'The fresh bread smells wonderful.' },
+      { id: 57, de: 'Brötchen', en: 'bread roll', art: 'das', plural: 'die Brötchen', pos: 'noun', level: 'A1', topic: 'Food & Drink', exDe: 'Ich kaufe morgens vier Brötchen.', exEn: 'I buy four bread rolls in the morning.' },
+      { id: 58, de: 'Wasser', en: 'water', art: 'das', plural: 'die Wässer', pos: 'noun', level: 'A1', topic: 'Food & Drink', exDe: 'Ein Glas Wasser, bitte.', exEn: 'A glass of water, please.' },
+      { id: 59, de: 'Apfel', en: 'apple', art: 'der', plural: 'die Äpfel', pos: 'noun', level: 'A1', topic: 'Food & Drink', exDe: 'Der Apfel ist sehr süß.', exEn: 'The apple is very sweet.' },
+      { id: 60, de: 'Kaffee', en: 'coffee', art: 'der', plural: 'die Kaffees', pos: 'noun', level: 'A1', topic: 'Food & Drink', exDe: 'Morgens trinke ich immer Kaffee.', exEn: 'In the morning I always drink coffee.' },
+      { id: 61, de: 'Tee', en: 'tea', art: 'der', plural: 'die Tees', pos: 'noun', level: 'A1', topic: 'Food & Drink', exDe: 'Trinkst du Tee mit Honig?', exEn: 'Do you drink tea with honey?' },
+      { id: 62, de: 'Milch', en: 'milk', art: 'die', plural: '', pos: 'noun', level: 'A1', topic: 'Food & Drink', exDe: 'Wir brauchen noch Milch.', exEn: 'We still need milk.' },
+      { id: 63, de: 'Käse', en: 'cheese', art: 'der', plural: 'die Käse', pos: 'noun', level: 'A1', topic: 'Food & Drink', exDe: 'Magst du Käse auf dem Brötchen?', exEn: 'Do you like cheese on your roll?' },
+      { id: 64, de: 'Frühstück', en: 'breakfast', art: 'das', plural: 'die Frühstücke', pos: 'noun', level: 'A1', topic: 'Food & Drink', exDe: 'Das Frühstück ist um acht Uhr.', exEn: 'Breakfast is at eight o’clock.' },
+      { id: 65, de: 'Obst', en: 'fruit', art: 'das', plural: '', pos: 'noun', level: 'A1', topic: 'Food & Drink', exDe: 'Ich esse jeden Tag Obst.', exEn: 'I eat fruit every day.' },
+      { id: 66, de: 'Fleisch', en: 'meat', art: 'das', plural: '', pos: 'noun', level: 'A1', topic: 'Food & Drink', exDe: 'Er isst kein Fleisch.', exEn: 'He does not eat meat.' },
+      { id: 67, de: 'Zucker', en: 'sugar', art: 'der', plural: '', pos: 'noun', level: 'A2', topic: 'Food & Drink', exDe: 'Bitte keinen Zucker in den Kaffee.', exEn: 'No sugar in the coffee, please.' },
+      { id: 68, de: 'Flasche', en: 'bottle', art: 'die', plural: 'die Flaschen', pos: 'noun', level: 'A2', topic: 'Food & Drink', exDe: 'Kannst du eine Flasche Saft kaufen?', exEn: 'Can you buy a bottle of juice?' },
+      { id: 69, de: 'Gemüse', en: 'vegetables', art: 'das', plural: '', pos: 'noun', level: 'A2', topic: 'Food & Drink', exDe: 'Frisches Gemüse ist gesund.', exEn: 'Fresh vegetables are healthy.' },
+      { id: 70, de: 'Kartoffel', en: 'potato', art: 'die', plural: 'die Kartoffeln', pos: 'noun', level: 'A2', topic: 'Food & Drink', exDe: 'Wir kochen Kartoffeln mit Salz.', exEn: 'We boil potatoes with salt.' },
+      { id: 71, de: 'Salat', en: 'salad / lettuce', art: 'der', plural: 'die Salate', pos: 'noun', level: 'A2', topic: 'Food & Drink', exDe: 'Der Salat schmeckt frisch.', exEn: 'The salad tastes fresh.' },
+      { id: 72, de: 'Speisekarte', en: 'menu', art: 'die', plural: 'die Speisekarten', pos: 'noun', level: 'A2', topic: 'Food & Drink', exDe: 'Die Speisekarte, bitte!', exEn: 'The menu, please!' },
+
+      // --- 5. Shopping & Money ---
+      { id: 73, de: 'Geld', en: 'money', art: 'das', plural: '', pos: 'noun', level: 'A1', topic: 'Shopping & Money', exDe: 'Ich habe nicht genug Geld dabei.', exEn: 'I do not have enough money with me.' },
+      { id: 74, de: 'Preis', en: 'price', art: 'der', plural: 'die Preise', pos: 'noun', level: 'A1', topic: 'Shopping & Money', exDe: 'Der Preis ist sehr günstig.', exEn: 'The price is very affordable.' },
+      { id: 75, de: 'Supermarkt', en: 'supermarket', art: 'der', plural: 'die Supermärkte', pos: 'noun', level: 'A1', topic: 'Shopping & Money', exDe: 'Der Supermarkt schließt um 20 Uhr.', exEn: 'The supermarket closes at 8 p.m.' },
+      { id: 76, de: 'Laden', en: 'shop / store', art: 'der', plural: 'die Läden', pos: 'noun', level: 'A1', topic: 'Shopping & Money', exDe: 'Dieser Laden verkauft Bio-Honig.', exEn: 'This shop sells organic honey.' },
+      { id: 77, de: 'Kasse', en: 'checkout / cash register', art: 'die', plural: 'die Kassen', pos: 'noun', level: 'A1', topic: 'Shopping & Money', exDe: 'Zahlen Sie bitte an der Kasse.', exEn: 'Please pay at the checkout.' },
+      { id: 78, de: 'Rechnung', en: 'bill / invoice', art: 'die', plural: 'die Rechnungen', pos: 'noun', level: 'A2', topic: 'Shopping & Money', exDe: 'Die Rechnung, bitte!', exEn: 'The bill, please!' },
+      { id: 79, de: 'Angebot', en: 'offer / special deal', art: 'das', plural: 'die Angebote', pos: 'noun', level: 'A2', topic: 'Shopping & Money', exDe: 'Äpfel sind heute im Angebot.', exEn: 'Apples are on special offer today.' },
+      { id: 80, de: 'Konto', en: 'bank account', art: 'das', plural: 'die Konten', pos: 'noun', level: 'A2', topic: 'Shopping & Money', exDe: 'Ich möchte ein Konto eröffnen.', exEn: 'I would like to open an account.' },
+      { id: 81, de: 'Kreditkarte', en: 'credit card', art: 'die', plural: 'die Kreditkarten', pos: 'noun', level: 'A2', topic: 'Shopping & Money', exDe: 'Kann ich mit Kreditkarte zahlen?', exEn: 'Can I pay by credit card?' },
+      { id: 82, de: 'Quittung', en: 'receipt', art: 'die', plural: 'die Quittungen', pos: 'noun', level: 'A2', topic: 'Shopping & Money', exDe: 'Brauchen Sie die Quittung?', exEn: 'Do you need the receipt?' },
+      { id: 83, de: 'Kleidung', en: 'clothing', art: 'die', plural: '', pos: 'noun', level: 'A2', topic: 'Shopping & Money', exDe: 'Warme Kleidung ist im Winter wichtig.', exEn: 'Warm clothing is important in winter.' },
+      { id: 84, de: 'Jacke', en: 'jacket', art: 'die', plural: 'die Jacken', pos: 'noun', level: 'A1', topic: 'Shopping & Money', exDe: 'Diese Jacke passt dir gut.', exEn: 'This jacket fits you well.' },
+      { id: 85, de: 'Schuh', en: 'shoe', art: 'der', plural: 'die Schuhe', pos: 'noun', level: 'A1', topic: 'Shopping & Money', exDe: 'Die Schuhe sind sehr bequem.', exEn: 'The shoes are very comfortable.' },
+      { id: 86, de: 'Tasche', en: 'bag / pocket', art: 'die', plural: 'die Taschen', pos: 'noun', level: 'A1', topic: 'Shopping & Money', exDe: 'Hast du eine Tasche für den Einkauf?', exEn: 'Do you have a bag for the shopping?' },
+      { id: 87, de: 'Geschenk', en: 'gift / present', art: 'das', plural: 'die Geschenke', pos: 'noun', level: 'A2', topic: 'Shopping & Money', exDe: 'Danke für das schöne Geschenk!', exEn: 'Thank you for the lovely gift!' },
+      { id: 88, de: 'Markt', en: 'market', art: 'der', plural: 'die Märkte', pos: 'noun', level: 'A2', topic: 'Shopping & Money', exDe: 'Samstags gehen wir auf den Markt.', exEn: 'On Saturdays we go to the market.' },
+
+      // --- 6. Home & Household ---
+      { id: 89, de: 'Haus', en: 'house', art: 'das', plural: 'die Häuser', pos: 'noun', level: 'A1', topic: 'Home & Household', exDe: 'Unser Haus hat einen kleinen Garten.', exEn: 'Our house has a small garden.' },
+      { id: 90, de: 'Wohnung', en: 'apartment', art: 'die', plural: 'die Wohnungen', pos: 'noun', level: 'A1', topic: 'Home & Household', exDe: 'Die Wohnung ist hell und ruhig.', exEn: 'The apartment is bright and quiet.' },
+      { id: 91, de: 'Küche', en: 'kitchen', art: 'die', plural: 'die Küchen', pos: 'noun', level: 'A1', topic: 'Home & Household', exDe: 'Wir kochen zusammen in der Küche.', exEn: 'We cook together in the kitchen.' },
+      { id: 92, de: 'Zimmer', en: 'room', art: 'das', plural: 'die Zimmer', pos: 'noun', level: 'A1', topic: 'Home & Household', exDe: 'Das Zimmer hat zwei Fenster.', exEn: 'The room has two windows.' },
+      { id: 93, de: 'Schlüssel', en: 'key', art: 'der', plural: 'die Schlüssel', pos: 'noun', level: 'A1', topic: 'Home & Household', exDe: 'Wo ist mein Schlüssel?', exEn: 'Where is my key?' },
+      { id: 94, de: 'Tisch', en: 'table', art: 'der', plural: 'die Tische', pos: 'noun', level: 'A1', topic: 'Home & Household', exDe: 'Das Buch liegt auf dem Tisch.', exEn: 'The book is on the table.' },
+      { id: 95, de: 'Stuhl', en: 'chair', art: 'der', plural: 'die Stühle', pos: 'noun', level: 'A1', topic: 'Home & Household', exDe: 'Ist dieser Stuhl noch frei?', exEn: 'Is this chair still free?' },
+      { id: 96, de: 'Fenster', en: 'window', art: 'das', plural: 'die Fenster', pos: 'noun', level: 'A1', topic: 'Home & Household', exDe: 'Bitte öffne das Fenster.', exEn: 'Please open the window.' },
+      { id: 97, de: 'Tür', en: 'door', art: 'die', plural: 'die Türen', pos: 'noun', level: 'A1', topic: 'Home & Household', exDe: 'Schließ bitte die Tür.', exEn: 'Please close the door.' },
+      { id: 98, de: 'Bett', en: 'bed', art: 'das', plural: 'die Betten', pos: 'noun', level: 'A1', topic: 'Home & Household', exDe: 'Das Bett ist sehr bequem.', exEn: 'The bed is very comfortable.' },
+      { id: 99, de: 'Miete', en: 'rent', art: 'die', plural: 'die Mieten', pos: 'noun', level: 'A2', topic: 'Home & Household', exDe: 'Die Miete ist leider ziemlich hoch.', exEn: 'Unfortunately the rent is quite high.' },
+      { id: 100, de: 'Heizung', en: 'heating', art: 'die', plural: 'die Heizungen', pos: 'noun', level: 'A2', topic: 'Home & Household', exDe: 'Die Heizung funktioniert nicht.', exEn: 'The heating is not working.' },
+      { id: 101, de: 'Kühlschrank', en: 'refrigerator', art: 'der', plural: 'die Kühlschränke', pos: 'noun', level: 'A2', topic: 'Home & Household', exDe: 'Die Milch steht im Kühlschrank.', exEn: 'The milk is in the refrigerator.' },
+      { id: 102, de: 'Möbel', en: 'furniture', art: 'die', plural: 'die Möbel', pos: 'noun', level: 'A2', topic: 'Home & Household', exDe: 'Die Möbel sind aus Holz.', exEn: 'The furniture is made of wood.' },
+      { id: 103, de: 'Treppe', en: 'stairs', art: 'die', plural: 'die Treppen', pos: 'noun', level: 'A2', topic: 'Home & Household', exDe: 'Die Treppe ist links.', exEn: 'The stairs are on the left.' },
+      { id: 104, de: 'Garten', en: 'garden', art: 'der', plural: 'die Gärten', pos: 'noun', level: 'A1', topic: 'Home & Household', exDe: 'Im Garten blühen viele Blumen.', exEn: 'Many flowers are blooming in the garden.' },
+
+      // --- 7. Travel & Directions ---
+      { id: 105, de: 'Bahnhof', en: 'train station', art: 'der', plural: 'die Bahnhöfe', pos: 'noun', level: 'A1', topic: 'Travel & Directions', exDe: 'Der Bus hält direkt am Bahnhof.', exEn: 'The bus stops right at the train station.' },
+      { id: 106, de: 'Flughafen', en: 'airport', art: 'der', plural: 'die Flughäfen', pos: 'noun', level: 'A1', topic: 'Travel & Directions', exDe: 'Wir fahren mit dem Taxi zum Flughafen.', exEn: 'We are taking a taxi to the airport.' },
+      { id: 107, de: 'Straße', en: 'street', art: 'die', plural: 'die Straßen', pos: 'noun', level: 'A1', topic: 'Travel & Directions', exDe: 'Die Straße ist sehr breit.', exEn: 'The street is very wide.' },
+      { id: 108, de: 'Fahrkarte', en: 'ticket', art: 'die', plural: 'die Fahrkarten', pos: 'noun', level: 'A1', topic: 'Travel & Directions', exDe: 'Wo kann ich eine Fahrkarte kaufen?', exEn: 'Where can I buy a ticket?' },
+      { id: 109, de: 'Zug', en: 'train', art: 'der', plural: 'die Züge', pos: 'noun', level: 'A1', topic: 'Travel & Directions', exDe: 'Der Zug hat zehn Minuten Verspätung.', exEn: 'The train is ten minutes late.' },
+      { id: 110, de: 'Stadt', en: 'city', art: 'die', plural: 'die Städte', pos: 'noun', level: 'A1', topic: 'Travel & Directions', exDe: 'Berlin ist eine große Stadt.', exEn: 'Berlin is a big city.' },
+      { id: 111, de: 'rechts', en: 'right (direction)', art: '', plural: '', pos: 'adverb', level: 'A1', topic: 'Travel & Directions', exDe: 'Gehen Sie hier bitte rechts.', exEn: 'Please go right here.' },
+      { id: 112, de: 'links', en: 'left (direction)', art: '', plural: '', pos: 'adverb', level: 'A1', topic: 'Travel & Directions', exDe: 'Die Bäckerei ist links.', exEn: 'The bakery is on the left.' },
+      { id: 113, de: 'geradeaus', en: 'straight ahead', art: '', plural: '', pos: 'adverb', level: 'A1', topic: 'Travel & Directions', exDe: 'Gehen Sie immer geradeaus.', exEn: 'Go straight ahead.' },
+      { id: 114, de: 'Koffer', en: 'suitcase', art: 'der', plural: 'die Koffer', pos: 'noun', level: 'A2', topic: 'Travel & Directions', exDe: 'Mein Koffer ist sehr schwer.', exEn: 'My suitcase is very heavy.' },
+      { id: 115, de: 'Ausflug', en: 'excursion / day trip', art: 'der', plural: 'die Ausflüge', pos: 'noun', level: 'A2', topic: 'Travel & Directions', exDe: 'Wir machen einen Ausflug in die Berge.', exEn: 'We are taking a day trip to the mountains.' },
+      { id: 116, de: 'Brücke', en: 'bridge', art: 'die', plural: 'die Brücken', pos: 'noun', level: 'A2', topic: 'Travel & Directions', exDe: 'Die Brücke führt über den Fluss.', exEn: 'The bridge leads over the river.' },
+      { id: 117, de: 'Haltestelle', en: 'bus/tram stop', art: 'die', plural: 'die Haltestellen', pos: 'noun', level: 'A2', topic: 'Travel & Directions', exDe: 'Die nächste Haltestelle ist am Markt.', exEn: 'The next stop is at the market.' },
+      { id: 118, de: 'Landkarte', en: 'map', art: 'die', plural: 'die Landkarten', pos: 'noun', level: 'A2', topic: 'Travel & Directions', exDe: 'Wir brauchen eine Landkarte.', exEn: 'We need a map.' },
+      { id: 119, de: 'Ausweis', en: 'ID card', art: 'der', plural: 'die Ausweise', pos: 'noun', level: 'A2', topic: 'Travel & Directions', exDe: 'Haben Sie Ihren Ausweis dabei?', exEn: 'Do you have your ID card with you?' },
+      { id: 120, de: 'Verspätung', en: 'delay', art: 'die', plural: 'die Verspätungen', pos: 'noun', level: 'A2', topic: 'Travel & Directions', exDe: 'Der Bus hat leider Verspätung.', exEn: 'Unfortunately the bus is delayed.' },
+
+      // --- 8. Work & School ---
+      { id: 121, de: 'Arbeit', en: 'work / job', art: 'die', plural: 'die Arbeiten', pos: 'noun', level: 'A1', topic: 'Work & School', exDe: 'Die Arbeit macht mir Spaß.', exEn: 'I enjoy my work.' },
+      { id: 122, de: 'Beruf', en: 'profession', art: 'der', plural: 'die Berufe', pos: 'noun', level: 'A1', topic: 'Work & School', exDe: 'Was sind Sie von Beruf?', exEn: 'What is your profession?' },
+      { id: 123, de: 'Lehrer', en: 'teacher (male)', art: 'der', plural: 'die Lehrer', pos: 'noun', level: 'A1', topic: 'Work & School', exDe: 'Unser Lehrer spricht sehr deutlich.', exEn: 'Our teacher speaks very clearly.' },
+      { id: 124, de: 'Schule', en: 'school', art: 'die', plural: 'die Schulen', pos: 'noun', level: 'A1', topic: 'Work & School', exDe: 'Die Schule beginnt um acht Uhr.', exEn: 'School starts at eight o’clock.' },
+      { id: 125, de: 'Büro', en: 'office', art: 'das', plural: 'die Büros', pos: 'noun', level: 'A1', topic: 'Work & School', exDe: 'Ich arbeite heute im Büro.', exEn: 'I am working in the office today.' },
+      { id: 126, de: 'Kollege', en: 'colleague (male)', art: 'der', plural: 'die Kollegen', pos: 'noun', level: 'A2', topic: 'Work & School', exDe: 'Mein Kollege kommt aus Hamburg.', exEn: 'My colleague is from Hamburg.' },
+      { id: 127, de: 'Chef', en: 'boss', art: 'der', plural: 'die Chefs', pos: 'noun', level: 'A2', topic: 'Work & School', exDe: 'Der Chef hat heute keine Zeit.', exEn: 'The boss has no time today.' },
+      { id: 128, de: 'Termin', en: 'appointment', art: 'der', plural: 'die Termine', pos: 'noun', level: 'A2', topic: 'Work & School', exDe: 'Ich habe morgen einen wichtigen Termin.', exEn: 'I have an important appointment tomorrow.' },
+      { id: 129, de: 'Gehalt', en: 'salary', art: 'das', plural: 'die Gehälter', pos: 'noun', level: 'A2', topic: 'Work & School', exDe: 'Das Gehalt wird am Monatsende bezahlt.', exEn: 'The salary is paid at the end of the month.' },
+      { id: 130, de: 'Erfahrung', en: 'experience', art: 'die', plural: 'die Erfahrungen', pos: 'noun', level: 'A2', topic: 'Work & School', exDe: 'Sie hat viel Erfahrung in diesem Bereich.', exEn: 'She has a lot of experience in this field.' },
+      { id: 131, de: 'Imker', en: 'beekeeper', art: 'der', plural: 'die Imker', pos: 'noun', level: 'A2', topic: 'Work & School', exDe: 'Der Imker erntet frischen Honig.', exEn: 'The beekeeper harvests fresh honey.' },
+      { id: 132, de: 'Aufgabe', en: 'task / exercise', art: 'die', plural: 'die Aufgaben', pos: 'noun', level: 'A2', topic: 'Work & School', exDe: 'Diese Aufgabe ist nicht schwer.', exEn: 'This task is not difficult.' },
+      { id: 133, de: 'Prüfung', en: 'exam', art: 'die', plural: 'die Prüfungen', pos: 'noun', level: 'A2', topic: 'Work & School', exDe: 'Ich lerne für die Deutschprüfung.', exEn: 'I am studying for the German exam.' },
+      { id: 134, de: 'Pause', en: 'break', art: 'die', plural: 'die Pausen', pos: 'noun', level: 'A1', topic: 'Work & School', exDe: 'Wir machen um zwölf Uhr Pause.', exEn: 'We take a break at twelve o’clock.' },
+
+      // --- 9. Health & Body ---
+      { id: 135, de: 'Kopf', en: 'head', art: 'der', plural: 'die Köpfe', pos: 'noun', level: 'A1', topic: 'Health & Body', exDe: 'Mir tut der Kopf weh.', exEn: 'My head hurts.' },
+      { id: 136, de: 'Hand', en: 'hand', art: 'die', plural: 'die Hände', pos: 'noun', level: 'A1', topic: 'Health & Body', exDe: 'Wasch dir bitte die Hände.', exEn: 'Please wash your hands.' },
+      { id: 137, de: 'Auge', en: 'eye', art: 'das', plural: 'die Augen', pos: 'noun', level: 'A1', topic: 'Health & Body', exDe: 'Sie hat blaue Augen.', exEn: 'She has blue eyes.' },
+      { id: 138, de: 'Arzt', en: 'doctor (male)', art: 'der', plural: 'die Ärzte', pos: 'noun', level: 'A1', topic: 'Health & Body', exDe: 'Ich muss zum Arzt gehen.', exEn: 'I have to go to the doctor.' },
+      { id: 139, de: 'Bauch', en: 'stomach / belly', art: 'der', plural: 'die Bäuche', pos: 'noun', level: 'A1', topic: 'Health & Body', exDe: 'Mein Bauch tut weh.', exEn: 'My stomach hurts.' },
+      { id: 140, de: 'Schmerz', en: 'pain', art: 'der', plural: 'die Schmerzen', pos: 'noun', level: 'A2', topic: 'Health & Body', exDe: 'Die Schmerzen sind jetzt weg.', exEn: 'The pain is gone now.' },
+      { id: 141, de: 'Apotheke', en: 'pharmacy', art: 'die', plural: 'die Apotheken', pos: 'noun', level: 'A2', topic: 'Health & Body', exDe: 'Die Apotheke ist bis 18 Uhr geöffnet.', exEn: 'The pharmacy is open until 6 p.m.' },
+      { id: 142, de: 'Fieber', en: 'fever', art: 'das', plural: '', pos: 'noun', level: 'A2', topic: 'Health & Body', exDe: 'Das Kind hat hohes Fieber.', exEn: 'The child has a high fever.' },
+      { id: 143, de: 'Erkältung', en: 'cold (illness)', art: 'die', plural: 'die Erkältungen', pos: 'noun', level: 'A2', topic: 'Health & Body', exDe: 'Ich habe eine starke Erkältung.', exEn: 'I have a bad cold.' },
+      { id: 144, de: 'Rezept', en: 'prescription / recipe', art: 'das', plural: 'die Rezepte', pos: 'noun', level: 'A2', topic: 'Health & Body', exDe: 'Der Arzt schreibt ein Rezept.', exEn: 'The doctor writes a prescription.' },
+      { id: 145, de: 'Rücken', en: 'back', art: 'der', plural: 'die Rücken', pos: 'noun', level: 'A2', topic: 'Health & Body', exDe: 'Mein Rücken tut nach der Arbeit weh.', exEn: 'My back hurts after work.' },
+      { id: 146, de: 'Medikament', en: 'medicine / medication', art: 'das', plural: 'die Medikamente', pos: 'noun', level: 'A2', topic: 'Health & Body', exDe: 'Nehmen Sie das Medikament zweimal täglich.', exEn: 'Take the medicine twice daily.' },
+
+      // --- 10. Leisure & Hobbies ---
+      { id: 147, de: 'Buch', en: 'book', art: 'das', plural: 'die Bücher', pos: 'noun', level: 'A1', topic: 'Leisure & Hobbies', exDe: 'Ich lese abends gern ein Buch.', exEn: 'I like reading a book in the evening.' },
+      { id: 148, de: 'Musik', en: 'music', art: 'die', plural: '', pos: 'noun', level: 'A1', topic: 'Leisure & Hobbies', exDe: 'Hörst du gern klassische Musik?', exEn: 'Do you like listening to classical music?' },
+      { id: 149, de: 'Kino', en: 'cinema', art: 'das', plural: 'die Kinos', pos: 'noun', level: 'A1', topic: 'Leisure & Hobbies', exDe: 'Wollen wir ins Kino gehen?', exEn: 'Do we want to go to the cinema?' },
+      { id: 150, de: 'Hobby', en: 'hobby', art: 'das', plural: 'die Hobbys', pos: 'noun', level: 'A1', topic: 'Leisure & Hobbies', exDe: 'Mein Hobby ist Imkerei.', exEn: 'My hobby is beekeeping.' },
+      { id: 151, de: 'Film', en: 'movie / film', art: 'der', plural: 'die Filme', pos: 'noun', level: 'A1', topic: 'Leisure & Hobbies', exDe: 'Der Film war wirklich spannend.', exEn: 'The movie was really exciting.' },
+      { id: 152, de: 'Sport', en: 'sports', art: 'der', plural: '', pos: 'noun', level: 'A1', topic: 'Leisure & Hobbies', exDe: 'Ich mache dreimal pro Woche Sport.', exEn: 'I do sports three times a week.' },
+      { id: 153, de: 'Fahrrad', en: 'bicycle', art: 'das', plural: 'die Fahrräder', pos: 'noun', level: 'A1', topic: 'Leisure & Hobbies', exDe: 'Ich fahre mit dem Fahrrad in den Park.', exEn: 'I ride my bicycle to the park.' },
+      { id: 154, de: 'Konzert', en: 'concert', art: 'das', plural: 'die Konzerte', pos: 'noun', level: 'A2', topic: 'Leisure & Hobbies', exDe: 'Das Konzert war ausverkauft.', exEn: 'The concert was sold out.' },
+      { id: 155, de: 'Verein', en: 'club / association', art: 'der', plural: 'die Vereine', pos: 'noun', level: 'A2', topic: 'Leisure & Hobbies', exDe: 'Er ist in einem Imkerverein.', exEn: 'He is in a beekeeping club.' },
+      { id: 156, de: 'Zeitung', en: 'newspaper', art: 'die', plural: 'die Zeitungen', pos: 'noun', level: 'A2', topic: 'Leisure & Hobbies', exDe: 'Morgens liest er die Zeitung.', exEn: 'In the morning he reads the newspaper.' },
+      { id: 157, de: 'Foto', en: 'photo', art: 'das', plural: 'die Fotos', pos: 'noun', level: 'A1', topic: 'Leisure & Hobbies', exDe: 'Kannst du ein Foto machen?', exEn: 'Can you take a photo?' },
+      { id: 158, de: 'Gitarre', en: 'guitar', art: 'die', plural: 'die Gitarren', pos: 'noun', level: 'A2', topic: 'Leisure & Hobbies', exDe: 'Sie spielt sehr gut Gitarre.', exEn: 'She plays the guitar very well.' },
+
+      // --- 11. Weather & Nature ---
+      { id: 159, de: 'Wetter', en: 'weather', art: 'das', plural: '', pos: 'noun', level: 'A1', topic: 'Weather & Nature', exDe: 'Das Wetter ist heute sonnig.', exEn: 'The weather is sunny today.' },
+      { id: 160, de: 'Sonne', en: 'sun', art: 'die', plural: '', pos: 'noun', level: 'A1', topic: 'Weather & Nature', exDe: 'Die Sonne scheint den ganzen Tag.', exEn: 'The sun is shining all day.' },
+      { id: 161, de: 'Regen', en: 'rain', art: 'der', plural: '', pos: 'noun', level: 'A1', topic: 'Weather & Nature', exDe: 'Der Regen ist gut für die Pflanzen.', exEn: 'The rain is good for the plants.' },
+      { id: 162, de: 'Schnee', en: 'snow', art: 'der', plural: '', pos: 'noun', level: 'A1', topic: 'Weather & Nature', exDe: 'Im Winter liegt hier viel Schnee.', exEn: 'In winter there is a lot of snow here.' },
+      { id: 163, de: 'Wind', en: 'wind', art: 'der', plural: 'die Winde', pos: 'noun', level: 'A1', topic: 'Weather & Nature', exDe: 'Heute weht ein starker Wind.', exEn: 'A strong wind is blowing today.' },
+      { id: 164, de: 'Blume', en: 'flower', art: 'die', plural: 'die Blumen', pos: 'noun', level: 'A1', topic: 'Weather & Nature', exDe: 'Die Biene fliegt zu der Blume.', exEn: 'The bee flies to the flower.' },
+      { id: 165, de: 'Baum', en: 'tree', art: 'der', plural: 'die Bäume', pos: 'noun', level: 'A1', topic: 'Weather & Nature', exDe: 'Unter dem Baum ist es kühl.', exEn: 'It is cool under the tree.' },
+      { id: 166, de: 'Biene', en: 'bee', art: 'die', plural: 'die Bienen', pos: 'noun', level: 'A2', topic: 'Weather & Nature', exDe: 'Die Biene sammelt Nektar.', exEn: 'The bee collects nectar.' },
+      { id: 167, de: 'Natur', en: 'nature', art: 'die', plural: '', pos: 'noun', level: 'A2', topic: 'Weather & Nature', exDe: 'Ich bin gern draußen in der Natur.', exEn: 'I like being outside in nature.' },
+      { id: 168, de: 'Wald', en: 'forest', art: 'der', plural: 'die Wälder', pos: 'noun', level: 'A2', topic: 'Weather & Nature', exDe: 'Wir spazieren durch den Wald.', exEn: 'We are walking through the forest.' },
+      { id: 169, de: 'Berg', en: 'mountain', art: 'der', plural: 'die Berge', pos: 'noun', level: 'A2', topic: 'Weather & Nature', exDe: 'Wir wandern gern in den Bergen.', exEn: 'We like hiking in the mountains.' },
+      { id: 170, de: 'Fluss', en: 'river', art: 'der', plural: 'die Flüsse', pos: 'noun', level: 'A2', topic: 'Weather & Nature', exDe: 'Der Fluss ist sehr tief.', exEn: 'The river is very deep.' },
+      { id: 171, de: 'See', en: 'lake', art: 'der', plural: 'die Seen', pos: 'noun', level: 'A2', topic: 'Weather & Nature', exDe: 'Im Sommer schwimme ich im See.', exEn: 'In summer I swim in the lake.' },
+      { id: 172, de: 'Himmel', en: 'sky / heaven', art: 'der', plural: '', pos: 'noun', level: 'A2', topic: 'Weather & Nature', exDe: 'Der Himmel ist heute blau.', exEn: 'The sky is blue today.' },
+
+      // --- 12. Common Verbs ---
+      { id: 173, de: 'verstehen', en: 'to understand', art: '', plural: '', pos: 'verb', level: 'A1', topic: 'Common Verbs', exDe: 'Ich verstehe die Frage nicht.', exEn: 'I do not understand the question.' },
+      { id: 174, de: 'sprechen', en: 'to speak', art: '', plural: '', pos: 'verb', level: 'A1', topic: 'Common Verbs', exDe: 'Sprechen Sie Deutsch?', exEn: 'Do you speak German?' },
+      { id: 175, de: 'bestellen', en: 'to order', art: '', plural: '', pos: 'verb', level: 'A1', topic: 'Common Verbs', exDe: 'Wir möchten jetzt bestellen.', exEn: 'We would like to order now.' },
+      { id: 176, de: 'schlafen', en: 'to sleep', art: '', plural: '', pos: 'verb', level: 'A1', topic: 'Common Verbs', exDe: 'Ich muss heute früh schlafen.', exEn: 'I need to sleep early today.' },
+      { id: 177, de: 'aufstehen', en: 'to get up', art: '', plural: '', pos: 'verb', level: 'A1', topic: 'Common Verbs', exDe: 'Ich stehe um sieben Uhr auf.', exEn: 'I get up at seven o’clock.' },
+      { id: 178, de: 'helfen', en: 'to help', art: '', plural: '', pos: 'verb', level: 'A1', topic: 'Common Verbs', exDe: 'Kannst du mir kurz helfen?', exEn: 'Can you help me for a moment?' },
+      { id: 179, de: 'spielen', en: 'to play', art: '', plural: '', pos: 'verb', level: 'A1', topic: 'Common Verbs', exDe: 'Die Kinder spielen im Park.', exEn: 'The children are playing in the park.' },
+      { id: 180, de: 'wandern', en: 'to hike', art: '', plural: '', pos: 'verb', level: 'A1', topic: 'Common Verbs', exDe: 'Am Wochenende gehen wir wandern.', exEn: 'On the weekend we go hiking.' },
+      { id: 181, de: 'schwimmen', en: 'to swim', art: '', plural: '', pos: 'verb', level: 'A1', topic: 'Common Verbs', exDe: 'Kannst du schwimmen?', exEn: 'Can you swim?' },
+      { id: 182, de: 'kochen', en: 'to cook', art: '', plural: '', pos: 'verb', level: 'A1', topic: 'Common Verbs', exDe: 'Heute Abend koche ich Suppe.', exEn: 'Tonight I am cooking soup.' },
+      { id: 183, de: 'lernen', en: 'to learn / study', art: '', plural: '', pos: 'verb', level: 'A1', topic: 'Common Verbs', exDe: 'Ich lerne jeden Tag Deutsch.', exEn: 'I learn German every day.' },
+      { id: 184, de: 'kaufen', en: 'to buy', art: '', plural: '', pos: 'verb', level: 'A1', topic: 'Common Verbs', exDe: 'Wir kaufen frisches Brot.', exEn: 'We are buying fresh bread.' },
+      { id: 185, de: 'erklären', en: 'to explain', art: '', plural: '', pos: 'verb', level: 'A2', topic: 'Common Verbs', exDe: 'Können Sie das noch einmal erklären?', exEn: 'Can you explain that one more time?' },
+      { id: 186, de: 'bedeuten', en: 'to mean', art: '', plural: '', pos: 'verb', level: 'A2', topic: 'Common Verbs', exDe: 'Was bedeutet dieses Wort?', exEn: 'What does this word mean?' },
+      { id: 187, de: 'aufräumen', en: 'to tidy up', art: '', plural: '', pos: 'verb', level: 'A2', topic: 'Common Verbs', exDe: 'Am Samstag räume ich mein Zimmer auf.', exEn: 'On Saturday I tidy up my room.' },
+      { id: 188, de: 'waschen', en: 'to wash', art: '', plural: '', pos: 'verb', level: 'A2', topic: 'Common Verbs', exDe: 'Ich muss noch Wäsche waschen.', exEn: 'I still have to wash laundry.' },
+      { id: 189, de: 'umsteigen', en: 'to change trains', art: '', plural: '', pos: 'verb', level: 'A2', topic: 'Common Verbs', exDe: 'In Frankfurt müssen Sie umsteigen.', exEn: 'You have to change trains in Frankfurt.' },
+      { id: 190, de: 'empfehlen', en: 'to recommend', art: '', plural: '', pos: 'verb', level: 'A2', topic: 'Common Verbs', exDe: 'Welches Café kannst du empfehlen?', exEn: 'Which café can you recommend?' },
+      { id: 191, de: 'vergleichen', en: 'to compare', art: '', plural: '', pos: 'verb', level: 'A2', topic: 'Common Verbs', exDe: 'Lass uns die Preise vergleichen.', exEn: 'Let us compare the prices.' },
+      { id: 192, de: 'entscheiden', en: 'to decide', art: '', plural: '', pos: 'verb', level: 'A2', topic: 'Common Verbs', exDe: 'Wir müssen uns heute entscheiden.', exEn: 'We have to decide today.' },
+      { id: 193, de: 'erzählen', en: 'to tell / narrate', art: '', plural: '', pos: 'verb', level: 'A2', topic: 'Common Verbs', exDe: 'Erzähl mir von deinem Urlaub!', exEn: 'Tell me about your vacation!' },
+      { id: 194, de: 'hoffen', en: 'to hope', art: '', plural: '', pos: 'verb', level: 'A2', topic: 'Common Verbs', exDe: 'Ich hoffe, das Wetter bleibt gut.', exEn: 'I hope the weather stays nice.' },
+
+      // --- 13. Essential Adjectives ---
+      { id: 195, de: 'lecker', en: 'delicious', art: '', plural: '', pos: 'adjective', level: 'A1', topic: 'Essential Adjectives', exDe: 'Die Suppe ist wirklich lecker!', exEn: 'The soup is really delicious!' },
+      { id: 196, de: 'krank', en: 'sick / ill', art: '', plural: '', pos: 'adjective', level: 'A1', topic: 'Essential Adjectives', exDe: 'Er ist heute leider krank.', exEn: 'Unfortunately he is sick today.' },
+      { id: 197, de: 'gesund', en: 'healthy', art: '', plural: '', pos: 'adjective', level: 'A1', topic: 'Essential Adjectives', exDe: 'Obst und Bewegung sind gesund.', exEn: 'Fruit and exercise are healthy.' },
+      { id: 198, de: 'müde', en: 'tired', art: '', plural: '', pos: 'adjective', level: 'A1', topic: 'Essential Adjectives', exDe: 'Ich bin heute sehr müde.', exEn: 'I am very tired today.' },
+      { id: 199, de: 'schön', en: 'beautiful / nice', art: '', plural: '', pos: 'adjective', level: 'A1', topic: 'Essential Adjectives', exDe: 'Das Wetter ist heute sehr schön.', exEn: 'The weather is very nice today.' },
+      { id: 200, de: 'wichtig', en: 'important', art: '', plural: '', pos: 'adjective', level: 'A1', topic: 'Essential Adjectives', exDe: 'Regelmäßiges Üben ist wichtig.', exEn: 'Regular practice is important.' },
+      { id: 201, de: 'schnell', en: 'fast / quick', art: '', plural: '', pos: 'adjective', level: 'A1', topic: 'Essential Adjectives', exDe: 'Der Zug ist sehr schnell.', exEn: 'The train is very fast.' },
+      { id: 202, de: 'langsam', en: 'slow', art: '', plural: '', pos: 'adjective', level: 'A1', topic: 'Essential Adjectives', exDe: 'Sprechen Sie bitte etwas langsamer.', exEn: 'Please speak a little more slowly.' },
+      { id: 203, de: 'teuer', en: 'expensive', art: '', plural: '', pos: 'adjective', level: 'A1', topic: 'Essential Adjectives', exDe: 'Das Hotel war sehr teuer.', exEn: 'The hotel was very expensive.' },
+      { id: 204, de: 'billig', en: 'cheap / inexpensive', art: '', plural: '', pos: 'adjective', level: 'A1', topic: 'Essential Adjectives', exDe: 'Die Fahrkarte war ziemlich billig.', exEn: 'The ticket was quite cheap.' },
+      { id: 205, de: 'groß', en: 'big / tall', art: '', plural: '', pos: 'adjective', level: 'A1', topic: 'Essential Adjectives', exDe: 'Wir wohnen in einer großen Stadt.', exEn: 'We live in a big city.' },
+      { id: 206, de: 'klein', en: 'small / short', art: '', plural: '', pos: 'adjective', level: 'A1', topic: 'Essential Adjectives', exDe: 'Er hat einen kleinen Hund.', exEn: 'He has a small dog.' },
+      { id: 207, de: 'interessant', en: 'interesting', art: '', plural: '', pos: 'adjective', level: 'A2', topic: 'Essential Adjectives', exDe: 'Der Film war wirklich interessant.', exEn: 'The movie was really interesting.' },
+      { id: 208, de: 'langweilig', en: 'boring', art: '', plural: '', pos: 'adjective', level: 'A2', topic: 'Essential Adjectives', exDe: 'Das Spiel war ein bisschen langweilig.', exEn: 'The game was a bit boring.' },
+      { id: 209, de: 'freundlich', en: 'friendly', art: '', plural: '', pos: 'adjective', level: 'A2', topic: 'Essential Adjectives', exDe: 'Die Verkäuferin war sehr freundlich.', exEn: 'The saleswoman was very friendly.' },
+      { id: 210, de: 'zufrieden', en: 'satisfied / content', art: '', plural: '', pos: 'adjective', level: 'A2', topic: 'Essential Adjectives', exDe: 'Ich bin mit dem Ergebnis zufrieden.', exEn: 'I am satisfied with the result.' },
+      { id: 211, de: 'nervös', en: 'nervous', art: '', plural: '', pos: 'adjective', level: 'A2', topic: 'Essential Adjectives', exDe: 'Vor der Prüfung bin ich nervös.', exEn: 'Before the exam I am nervous.' },
+      { id: 212, de: 'gemütlich', en: 'cozy / comfortable', art: '', plural: '', pos: 'adjective', level: 'A2', topic: 'Essential Adjectives', exDe: 'Das Café ist sehr gemütlich.', exEn: 'The café is very cozy.' },
+      { id: 213, de: 'sicher', en: 'safe / sure', art: '', plural: '', pos: 'adjective', level: 'A2', topic: 'Essential Adjectives', exDe: 'Bist du sicher?', exEn: 'Are you sure?' },
+      { id: 214, de: 'schwierig', en: 'difficult', art: '', plural: '', pos: 'adjective', level: 'A2', topic: 'Essential Adjectives', exDe: 'Die Aufgabe war ziemlich schwierig.', exEn: 'The task was quite difficult.' },
+      { id: 215, de: 'einfach', en: 'easy / simple', art: '', plural: '', pos: 'adjective', level: 'A2', topic: 'Essential Adjectives', exDe: 'Das Rezept ist ganz einfach.', exEn: 'The recipe is very simple.' },
+      { id: 216, de: 'bekannt', en: 'well-known / famous', art: '', plural: '', pos: 'adjective', level: 'A2', topic: 'Essential Adjectives', exDe: 'Diese Bäckerei ist sehr bekannt.', exEn: 'This bakery is very well-known.' },
+      { id: 217, de: 'praktisch', en: 'practical', art: '', plural: '', pos: 'adjective', level: 'A2', topic: 'Essential Adjectives', exDe: 'Ein Fahrrad in der Stadt ist praktisch.', exEn: 'A bicycle in the city is practical.' },
+      { id: 218, de: 'vorsichtig', en: 'careful', art: '', plural: '', pos: 'adjective', level: 'A2', topic: 'Essential Adjectives', exDe: 'Sei bitte vorsichtig auf der Treppe!', exEn: 'Please be careful on the stairs!' },
+      { id: 219, de: 'ruhig', en: 'quiet / calm', art: '', plural: '', pos: 'adjective', level: 'A2', topic: 'Essential Adjectives', exDe: 'Unser Viertel ist sehr ruhig.', exEn: 'Our neighborhood is very quiet.' },
+      { id: 220, de: 'laut', en: 'loud / noisy', art: '', plural: '', pos: 'adjective', level: 'A2', topic: 'Essential Adjectives', exDe: 'Die Musik ist mir zu laut.', exEn: 'The music is too loud for me.' },
+
+      // --- Expanded Goethe A1–A2 Batch (IDs 221–280) ---
+      { id: 221, de: 'Auf Wiedersehen', en: 'goodbye (formal)', art: '', plural: '', pos: 'phrase', level: 'A1', topic: 'Greetings & Basics', exDe: 'Auf Wiedersehen und einen schönen Tag noch!', exEn: 'Goodbye and have a nice day!' },
+      { id: 222, de: 'genau', en: 'exactly', art: '', plural: '', pos: 'adverb', level: 'A1', topic: 'Greetings & Basics', exDe: 'Ja, das stimmt genau.', exEn: 'Yes, that is exactly right.' },
+      { id: 223, de: 'leider', en: 'unfortunately', art: '', plural: '', pos: 'adverb', level: 'A1', topic: 'Greetings & Basics', exDe: 'Leider habe ich heute keine Zeit.', exEn: 'Unfortunately I have no time today.' },
+      { id: 224, de: 'trotzdem', en: 'nevertheless / anyway', art: '', plural: '', pos: 'adverb', level: 'A2', topic: 'Greetings & Basics', exDe: 'Es regnet, aber wir gehen trotzdem spazieren.', exEn: 'It is raining, but we are going for a walk anyway.' },
+      { id: 225, de: 'Onkel', en: 'uncle', art: 'der', plural: 'die Onkel', pos: 'noun', level: 'A1', topic: 'Personal & Family', exDe: 'Mein Onkel wohnt auf dem Land.', exEn: 'My uncle lives in the countryside.' },
+      { id: 226, de: 'Tante', en: 'aunt', art: 'die', plural: 'die Tanten', pos: 'noun', level: 'A1', topic: 'Personal & Family', exDe: 'Meine Tante hat zwei Katzen.', exEn: 'My aunt has two cats.' },
+      { id: 227, de: 'Ehemann', en: 'husband', art: 'der', plural: 'die Ehemänner', pos: 'noun', level: 'A2', topic: 'Personal & Family', exDe: 'Ihr Ehemann arbeitet als Arzt.', exEn: 'Her husband works as a doctor.' },
+      { id: 228, de: 'Ehefrau', en: 'wife', art: 'die', plural: 'die Ehefrauen', pos: 'noun', level: 'A2', topic: 'Personal & Family', exDe: 'Seine Ehefrau lernt Deutsch.', exEn: 'His wife is learning German.' },
+      { id: 229, de: 'Partner', en: 'partner', art: 'der', plural: 'die Partner', pos: 'noun', level: 'A2', topic: 'Personal & Family', exDe: 'Er reist gern mit seinem Partner.', exEn: 'He likes traveling with his partner.' },
+      { id: 230, de: 'Frühling', en: 'spring', art: 'der', plural: '', pos: 'noun', level: 'A1', topic: 'Numbers & Time', exDe: 'Im Frühling blühen die Blumen.', exEn: 'In spring the flowers bloom.' },
+      { id: 231, de: 'Sommer', en: 'summer', art: 'der', plural: '', pos: 'noun', level: 'A1', topic: 'Numbers & Time', exDe: 'Im Sommer ist es oft sehr warm.', exEn: 'In summer it is often very warm.' },
+      { id: 232, de: 'Herbst', en: 'autumn / fall', art: 'der', plural: '', pos: 'noun', level: 'A1', topic: 'Numbers & Time', exDe: 'Im Herbst fallen die Blätter.', exEn: 'In autumn the leaves fall.' },
+      { id: 233, de: 'Winter', en: 'winter', art: 'der', plural: '', pos: 'noun', level: 'A1', topic: 'Numbers & Time', exDe: 'Im Winter schneit es manchmal.', exEn: 'In winter it sometimes snows.' },
+      { id: 234, de: 'Abend', en: 'evening', art: 'der', plural: 'die Abende', pos: 'noun', level: 'A1', topic: 'Numbers & Time', exDe: 'Was machst du heute Abend?', exEn: 'What are you doing this evening?' },
+      { id: 235, de: 'Butter', en: 'butter', art: 'die', plural: '', pos: 'noun', level: 'A1', topic: 'Food & Drink', exDe: 'Die Butter steht auf dem Tisch.', exEn: 'The butter is on the table.' },
+      { id: 236, de: 'Ei', en: 'egg', art: 'das', plural: 'die Eier', pos: 'noun', level: 'A1', topic: 'Food & Drink', exDe: 'Ich esse morgens ein gekochtes Ei.', exEn: 'I eat a boiled egg in the morning.' },
+      { id: 237, de: 'Fisch', en: 'fish', art: 'der', plural: 'die Fische', pos: 'noun', level: 'A1', topic: 'Food & Drink', exDe: 'Freitags essen wir oft Fisch.', exEn: 'On Fridays we often eat fish.' },
+      { id: 238, de: 'Reis', en: 'rice', art: 'der', plural: '', pos: 'noun', level: 'A1', topic: 'Food & Drink', exDe: 'Möchtest du Reis oder Kartoffeln?', exEn: 'Would you like rice or potatoes?' },
+      { id: 239, de: 'Saft', en: 'juice', art: 'der', plural: 'die Säfte', pos: 'noun', level: 'A1', topic: 'Food & Drink', exDe: 'Ein Glas Orangensaft, bitte.', exEn: 'A glass of orange juice, please.' },
+      { id: 240, de: 'Kuchen', en: 'cake', art: 'der', plural: 'die Kuchen', pos: 'noun', level: 'A1', topic: 'Food & Drink', exDe: 'Der Kuchen schmeckt fantastisch.', exEn: 'The cake tastes fantastic.' },
+      { id: 241, de: 'Kunde', en: 'customer', art: 'der', plural: 'die Kunden', pos: 'noun', level: 'A2', topic: 'Shopping & Money', exDe: 'Der Kunde fragt nach dem Preis.', exEn: 'The customer asks about the price.' },
+      { id: 242, de: 'Verkäufer', en: 'salesperson', art: 'der', plural: 'die Verkäufer', pos: 'noun', level: 'A2', topic: 'Shopping & Money', exDe: 'Der Verkäufer hilft uns sofort.', exEn: 'The salesperson helps us right away.' },
+      { id: 243, de: 'Rabatt', en: 'discount', art: 'der', plural: 'die Rabatte', pos: 'noun', level: 'A2', topic: 'Shopping & Money', exDe: 'Heute gibt es 20 Prozent Rabatt.', exEn: 'Today there is a 20 percent discount.' },
+      { id: 244, de: 'Größe', en: 'size', art: 'die', plural: 'die Größen', pos: 'noun', level: 'A2', topic: 'Shopping & Money', exDe: 'Haben Sie das auch in Größe M?', exEn: 'Do you also have this in size M?' },
+      { id: 245, de: 'Balkon', en: 'balcony', art: 'der', plural: 'die Balkone', pos: 'noun', level: 'A1', topic: 'Home & Household', exDe: 'Die Wohnung hat einen großen Balkon.', exEn: 'The apartment has a large balcony.' },
+      { id: 246, de: 'Bad', en: 'bathroom', art: 'das', plural: 'die Bäder', pos: 'noun', level: 'A1', topic: 'Home & Household', exDe: 'Das Bad ist neben dem Schlafzimmer.', exEn: 'The bathroom is next to the bedroom.' },
+      { id: 247, de: 'Lampe', en: 'lamp', art: 'die', plural: 'die Lampen', pos: 'noun', level: 'A1', topic: 'Home & Household', exDe: 'Mach bitte die Lampe an.', exEn: 'Please turn on the lamp.' },
+      { id: 248, de: 'Sofa', en: 'sofa / couch', art: 'das', plural: 'die Sofas', pos: 'noun', level: 'A1', topic: 'Home & Household', exDe: 'Die Katze schläft auf dem Sofa.', exEn: 'The cat is sleeping on the sofa.' },
+      { id: 249, de: 'Umzug', en: 'move (relocation)', art: 'der', plural: 'die Umzüge', pos: 'noun', level: 'A2', topic: 'Home & Household', exDe: 'Der Umzug ist am nächsten Samstag.', exEn: 'The move is next Saturday.' },
+      { id: 250, de: 'Flugzeug', en: 'airplane', art: 'das', plural: 'die Flugzeuge', pos: 'noun', level: 'A1', topic: 'Travel & Directions', exDe: 'Das Flugzeug landet pünktlich.', exEn: 'The airplane lands on time.' },
+      { id: 251, de: 'Ampel', en: 'traffic light', art: 'die', plural: 'die Ampeln', pos: 'noun', level: 'A2', topic: 'Travel & Directions', exDe: 'Biegen Sie an der Ampel links ab.', exEn: 'Turn left at the traffic light.' },
+      { id: 252, de: 'Ecke', en: 'corner', art: 'die', plural: 'die Ecken', pos: 'noun', level: 'A2', topic: 'Travel & Directions', exDe: 'Die Post ist gleich um die Ecke.', exEn: 'The post office is right around the corner.' },
+      { id: 253, de: 'Pass', en: 'passport', art: 'der', plural: 'die Pässe', pos: 'noun', level: 'A1', topic: 'Travel & Directions', exDe: 'Vergiss deinen Pass nicht!', exEn: 'Do not forget your passport!' },
+      { id: 254, de: 'Urlaub', en: 'vacation', art: 'der', plural: 'die Urlaube', pos: 'noun', level: 'A1', topic: 'Travel & Directions', exDe: 'Wir machen im August Urlaub.', exEn: 'We are taking a vacation in August.' },
+      { id: 255, de: 'Firma', en: 'company', art: 'die', plural: 'die Firmen', pos: 'noun', level: 'A1', topic: 'Work & School', exDe: 'Er arbeitet bei einer großen Firma.', exEn: 'He works at a big company.' },
+      { id: 256, de: 'Chef', en: 'boss / manager', art: 'der', plural: 'die Chefs', pos: 'noun', level: 'A2', topic: 'Work & School', exDe: 'Unser Chef kommt gleich zurück.', exEn: 'Our boss will be right back.' },
+      { id: 257, de: 'Kurs', en: 'course / class', art: 'der', plural: 'die Kurse', pos: 'noun', level: 'A1', topic: 'Work & School', exDe: 'Der Deutschkurs beginnt um 9 Uhr.', exEn: 'The German course starts at 9 a.m.' },
+      { id: 258, de: 'Bewerbung', en: 'job application', art: 'die', plural: 'die Bewerbungen', pos: 'noun', level: 'A2', topic: 'Work & School', exDe: 'Ich schreibe heute meine Bewerbung.', exEn: 'I am writing my job application today.' },
+      { id: 259, de: 'Krankenhaus', en: 'hospital', art: 'das', plural: 'die Krankenhäuser', pos: 'noun', level: 'A1', topic: 'Health & Body', exDe: 'Das Krankenhaus ist nicht weit weg.', exEn: 'The hospital is not far away.' },
+      { id: 260, de: 'Hals', en: 'throat / neck', art: 'der', plural: 'die Hälse', pos: 'noun', level: 'A2', topic: 'Health & Body', exDe: 'Mein Hals tut weh, ich trinke Tee.', exEn: 'My throat hurts, I am drinking tea.' },
+      { id: 261, de: 'Zahn', en: 'tooth', art: 'der', plural: 'die Zähne', pos: 'noun', level: 'A2', topic: 'Health & Body', exDe: 'Ich habe morgen einen Termin beim Zahnarzt.', exEn: 'I have a dentist appointment tomorrow.' },
+      { id: 262, de: 'Bein', en: 'leg', art: 'das', plural: 'die Beine', pos: 'noun', level: 'A1', topic: 'Health & Body', exDe: 'Mein linkes Bein tut weh.', exEn: 'My left leg hurts.' },
+      { id: 263, de: 'Spiel', en: 'game / match', art: 'das', plural: 'die Spiele', pos: 'noun', level: 'A1', topic: 'Leisure & Hobbies', exDe: 'Das Spiel beginnt um 15 Uhr.', exEn: 'The game starts at 3 p.m.' },
+      { id: 264, de: 'Party', en: 'party', art: 'die', plural: 'die Partys', pos: 'noun', level: 'A1', topic: 'Leisure & Hobbies', exDe: 'Die Party war sehr lustig.', exEn: 'The party was very fun.' },
+      { id: 265, de: 'Reise', en: 'trip / journey', art: 'die', plural: 'die Reisen', pos: 'noun', level: 'A1', topic: 'Leisure & Hobbies', exDe: 'Gute Reise!', exEn: 'Have a good trip!' },
+      { id: 266, de: 'Museum', en: 'museum', art: 'das', plural: 'die Museen', pos: 'noun', level: 'A2', topic: 'Leisure & Hobbies', exDe: 'Sonntags gehen wir ins Museum.', exEn: 'On Sundays we go to the museum.' },
+      { id: 267, de: 'Wolke', en: 'cloud', art: 'die', plural: 'die Wolken', pos: 'noun', level: 'A2', topic: 'Weather & Nature', exDe: 'Heute sind keine Wolken am Himmel.', exEn: 'Today there are no clouds in the sky.' },
+      { id: 268, de: 'Pflanze', en: 'plant', art: 'die', plural: 'die Pflanzen', pos: 'noun', level: 'A2', topic: 'Weather & Nature', exDe: 'Die Pflanze braucht viel Licht.', exEn: 'The plant needs a lot of light.' },
+      { id: 269, de: 'Tier', en: 'animal', art: 'das', plural: 'die Tiere', pos: 'noun', level: 'A1', topic: 'Weather & Nature', exDe: 'Bienen sind sehr wichtige Tiere.', exEn: 'Bees are very important animals.' },
+      { id: 270, de: 'Insel', en: 'island', art: 'die', plural: 'die Inseln', pos: 'noun', level: 'A2', topic: 'Weather & Nature', exDe: 'Wir fahren auf eine kleine Insel.', exEn: 'We are going to a small island.' },
+      { id: 271, de: 'öffnen', en: 'to open', art: '', plural: '', pos: 'verb', level: 'A1', topic: 'Common Verbs', exDe: 'Wann öffnet die Bäckerei?', exEn: 'When does the bakery open?' },
+      { id: 272, de: 'schließen', en: 'to close', art: '', plural: '', pos: 'verb', level: 'A1', topic: 'Common Verbs', exDe: 'Der Laden schließt um 19 Uhr.', exEn: 'The shop closes at 7 p.m.' },
+      { id: 273, de: 'bezahlen', en: 'to pay', art: '', plural: '', pos: 'verb', level: 'A1', topic: 'Common Verbs', exDe: 'Ich möchte bitte bezahlen.', exEn: 'I would like to pay, please.' },
+      { id: 274, de: 'vergessen', en: 'to forget', art: '', plural: '', pos: 'verb', level: 'A2', topic: 'Common Verbs', exDe: 'Ich habe meinen Regenschirm vergessen.', exEn: 'I forgot my umbrella.' },
+      { id: 275, de: 'versuchen', en: 'to try', art: '', plural: '', pos: 'verb', level: 'A2', topic: 'Common Verbs', exDe: 'Ich versuche, jeden Tag zu üben.', exEn: 'I try to practice every day.' },
+      { id: 276, de: 'glauben', en: 'to believe / think', art: '', plural: '', pos: 'verb', level: 'A1', topic: 'Common Verbs', exDe: 'Ich glaube, es wird morgen sonnig.', exEn: 'I think it will be sunny tomorrow.' },
+      { id: 277, de: 'warm', en: 'warm', art: '', plural: '', pos: 'adjective', level: 'A1', topic: 'Essential Adjectives', exDe: 'Das Wasser ist angenehm warm.', exEn: 'The water is pleasantly warm.' },
+      { id: 278, de: 'kalt', en: 'cold', art: '', plural: '', pos: 'adjective', level: 'A1', topic: 'Essential Adjectives', exDe: 'Draußen ist es heute sehr kalt.', exEn: 'It is very cold outside today.' },
+      { id: 279, de: 'glücklich', en: 'happy', art: '', plural: '', pos: 'adjective', level: 'A2', topic: 'Essential Adjectives', exDe: 'Sie ist sehr glücklich über das Ergebnis.', exEn: 'She is very happy about the result.' },
+      { id: 280, de: 'sauber', en: 'clean', art: '', plural: '', pos: 'adjective', level: 'A2', topic: 'Essential Adjectives', exDe: 'Die Küche ist jetzt wieder sauber.', exEn: 'The kitchen is clean again now.' }
+    ].map(w => Object.assign({}, w, { deck: w.level === 'A1' ? 'Goethe A1' : 'Goethe A2' }));
+
+    function getAllVocab() {
+      return BASE_VOCAB.concat(state.customVocab || []);
+    }
+
+    const STORAGE_KEY = 'honigwort_state_v2';
+
+    function getTodayStr() {
+      return new Date().toISOString().slice(0, 10);
+    }
+
+    function speakGerman(text) {
+      if (!('speechSynthesis' in window)) return;
+      try {
+        window.speechSynthesis.cancel();
+        const utter = new SpeechSynthesisUtterance(text);
+        utter.lang = 'de-DE';
+        utter.rate = Number(state.settings.speechRate) || 1.0;
+        window.speechSynthesis.speak(utter);
+      } catch (err) {
+        // Ignore TTS errors
+      }
+    }
+
+    function createDefaultState() {
+      return {
+        settings: {
+          direction: 'de-en',
+          deck: 'all',
+          level: 'all',
+          topic: 'all',
+          quizMode: 'flip',
+          dailyGoal: 20,
+          autoPlay: false,
+          speechRate: 1.0
+        },
+        stats: {
+          todayDate: getTodayStr(),
+          todayReviews: 0,
+          streak: 0,
+          lastStudyDate: null,
+          totalReviews: 0,
+          goodOrEasy: 0
+        },
+        cards: {}, // id -> { reps, interval, ease, dueDate, lapses, status }
+        customVocab: [] // user-imported Goethe CSV/Text entries
+      };
+    }
+
+    let state = loadState();
+    let currentCardId = null;
+    let currentDirection = 'de-en';
+    let isRevealed = false;
+    let reQueue = []; // short-term queue for "Learn this word" / "Again"
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return createDefaultState();
+        const parsed = JSON.parse(raw);
+        const def = createDefaultState();
+        return {
+          settings: Object.assign({}, def.settings, parsed.settings || {}),
+          stats: Object.assign({}, def.stats, parsed.stats || {}),
+          cards: parsed.cards || {},
+          customVocab: Array.isArray(parsed.customVocab) ? parsed.customVocab : []
+        };
+      } catch (err) {
+        return createDefaultState();
+      }
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (err) {
+        // Ignore storage quota errors
+      }
+    }
+
+    function checkDailyRollover() {
+      const today = getTodayStr();
+      if (state.stats.todayDate !== today) {
+        const yest = new Date();
+        yest.setDate(yest.getDate() - 1);
+        const yestStr = yest.toISOString().slice(0, 10);
+        if (state.stats.lastStudyDate !== yestStr && state.stats.lastStudyDate !== today) {
+          state.stats.streak = 0;
+        }
+        state.stats.todayDate = today;
+        state.stats.todayReviews = 0;
+        saveState();
+      }
+    }
+
+    function getCardProgress(id) {
+      if (!state.cards[id]) {
+        return { reps: 0, interval: 0, ease: 2.5, dueDate: getTodayStr(), lapses: 0, status: 'new' };
+      }
+      return state.cards[id];
+    }
+
+    // =========================================================================
+    // 3. SM-2 SPACED REPETITION ENGINE
+    // =========================================================================
+    function computeSM2(card, rating) {
+      // rating: 1=Again, 2=Hard, 3=Good, 4=Easy
+      let { reps, interval, ease, lapses } = card;
+      let nextInterval = 0;
+      let label = '';
+      let status = 'learning';
+
+      if (rating === 1) {
+        reps = 0;
+        lapses = (lapses || 0) + 1;
+        nextInterval = 0;
+        ease = Math.max(1.3, ease - 0.2);
+        label = '< 1m';
+        status = 'learning';
+      } else if (rating === 2) {
+        if (reps === 0) {
+          nextInterval = 1;
+          label = '1d';
+        } else {
+          nextInterval = Math.max(1, Math.round(interval * 1.2));
+          label = nextInterval + 'd';
+        }
+        reps += 1;
+        ease = Math.max(1.3, ease - 0.15);
+        status = nextInterval >= 7 ? 'mastered' : 'learning';
+      } else if (rating === 3) {
+        if (reps === 0) {
+          nextInterval = 1;
+        } else if (reps === 1) {
+          nextInterval = 6;
+        } else {
+          nextInterval = Math.round(interval * ease);
+        }
+        reps += 1;
+        label = nextInterval + 'd';
+        status = nextInterval >= 7 ? 'mastered' : 'learning';
+      } else {
+        if (reps === 0) {
+          nextInterval = 4;
+        } else {
+          nextInterval = Math.round(Math.max(4, interval * ease * 1.3));
+        }
+        reps += 1;
+        ease = Math.min(3.2, ease + 0.15);
+        label = nextInterval + 'd';
+        status = nextInterval >= 7 ? 'mastered' : 'learning';
+      }
+
+      const due = new Date();
+      due.setDate(due.getDate() + nextInterval);
+      return {
+        reps,
+        interval: nextInterval,
+        ease: Number(ease.toFixed(2)),
+        dueDate: due.toISOString().slice(0, 10),
+        lapses,
+        status,
+        label
+      };
+    }
+
+    function getFilteredVocab() {
+      return getAllVocab().filter(w => {
+        if (state.settings.deck !== 'all' && w.deck !== state.settings.deck) return false;
+        if (state.settings.level !== 'all' && w.level !== state.settings.level) return false;
+        if (state.settings.topic !== 'all' && w.topic !== state.settings.topic) return false;
+        return true;
+      });
+    }
+
+    function getDueQueue() {
+      const today = getTodayStr();
+      const filtered = getFilteredVocab();
+      const ids = new Set(filtered.map(w => w.id));
+      const all = getAllVocab();
+      const due = filtered.filter(w => {
+        const p = getCardProgress(w.id);
+        return p.status === 'new' || p.dueDate <= today;
+      });
+      // Keep any re-queued items at the front
+      const validReQueue = reQueue.filter(id => ids.has(id));
+      const seen = new Set(validReQueue);
+      const result = validReQueue.map(id => all.find(w => w.id === id)).filter(Boolean);
+      for (const w of due) {
+        if (!seen.has(w.id)) result.push(w);
+      }
+      return result;
+    }
+
+    function speakCurrent() {
+      const w = getAllVocab().find(x => x.id === currentCardId);
+      if (!w) return;
+      const full = w.art ? `${w.art} ${w.de}` : w.de;
+      speakGerman(full);
+    }
+
+    // =========================================================================
+    // 5. SIDEBAR, DRAWER & NAVIGATION
+    // =========================================================================
+    function openDrawer() {
+      document.getElementById('settingsSidebar').classList.add('open');
+      document.getElementById('drawerBackdrop').classList.add('open');
+    }
+
+    function closeDrawer() {
+      document.getElementById('settingsSidebar').classList.remove('open');
+      document.getElementById('drawerBackdrop').classList.remove('open');
+    }
+
+    function switchView(viewName) {
+      document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+      document.getElementById(`view-${viewName}`).classList.add('active');
+      document.querySelectorAll('.nav-tab').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.view === viewName);
+      });
+      if (viewName === 'explorer') renderExplorer();
+      if (viewName === 'dashboard') renderDashboard();
+      if (viewName === 'study') renderStudy();
+    }
+
+    function setSetting(key, value) {
+      state.settings[key] = value;
+      saveState();
+      syncSidebarUI();
+      if (key === 'direction' || key === 'quizMode') {
+        isRevealed = false;
+        renderStudy();
+      } else if (key === 'dailyGoal') {
+        updateHeaderStats();
+        renderDashboard();
+      }
+    }
+
+    function setFilter(key, value) {
+      state.settings[key] = value;
+      reQueue = [];
+      currentCardId = null;
+      isRevealed = false;
+      saveState();
+      closeLearnPanel();
+      renderStudy();
+    }
+
+    function syncSidebarUI() {
+      document.getElementById('dir-de-en').classList.toggle('active', state.settings.direction === 'de-en');
+      document.getElementById('dir-en-de').classList.toggle('active', state.settings.direction === 'en-de');
+      document.getElementById('dir-mixed').classList.toggle('active', state.settings.direction === 'mixed');
+      document.getElementById('mode-flip').classList.toggle('active', state.settings.quizMode === 'flip');
+      document.getElementById('mode-type').classList.toggle('active', state.settings.quizMode === 'type');
+      document.getElementById('deckSelect').value = state.settings.deck;
+      document.getElementById('levelSelect').value = state.settings.level;
+      document.getElementById('topicSelect').value = state.settings.topic;
+      document.getElementById('autoPlayToggle').checked = !!state.settings.autoPlay;
+      document.getElementById('goalSettingLabel').textContent = `${state.settings.dailyGoal} / day`;
+      document.getElementById('speedSettingLabel').textContent = `${Number(state.settings.speechRate).toFixed(2).replace(/\.00$/, '.0')}x`;
+
+      document.querySelectorAll('[data-goal]').forEach(b => {
+        b.classList.toggle('active', Number(b.dataset.goal) === Number(state.settings.dailyGoal));
+      });
+      document.querySelectorAll('[data-speed]').forEach(b => {
+        b.classList.toggle('active', Math.abs(Number(b.dataset.speed) - Number(state.settings.speechRate)) < 0.01);
+      });
+      updateHeaderStats();
+    }
+
+    function updateHeaderStats() {
+      checkDailyRollover();
+      const goal = state.settings.dailyGoal;
+      const done = state.stats.todayReviews;
+      const pct = Math.min(100, Math.round((done / goal) * 100));
+
+      document.getElementById('headerStreak').textContent = state.stats.streak;
+      document.getElementById('headerGoal').textContent = `${done}/${goal}`;
+      document.getElementById('studyGoalText').textContent = `${done} / ${goal} reviews today`;
+      document.getElementById('studyGoalBar').style.width = `${pct}%`;
+    }
+
+    // =========================================================================
+    // 6. STUDY VIEW RENDERING & INTERACTIONS
+    // =========================================================================
+    function getGenderBadge(art) {
+      if (art === 'der') return '<span class="pill pill-der">der</span>';
+      if (art === 'die') return '<span class="pill pill-die">die</span>';
+      if (art === 'das') return '<span class="pill pill-das">das</span>';
+      return '';
+    }
+
+    function getDeckBadge(deck) {
+      if (deck === 'Goethe A1') return '<span class="pill pill-goethe-a1">Goethe A1</span>';
+      if (deck === 'Goethe A2') return '<span class="pill pill-goethe-a2">Goethe A2</span>';
+      return '<span class="pill pill-custom">Custom</span>';
+    }
+
+    function renderStudy() {
+      updateHeaderStats();
+      const queue = getDueQueue();
+      document.getElementById('queueBadge').textContent = `${queue.length} due`;
+      const container = document.getElementById('studyCardArea');
+
+      if (queue.length === 0) {
+        currentCardId = null;
+        closeLearnPanel();
+        container.innerHTML = `
+          <div class="empty-state">
+            <div style="font-size:2.8rem;">🍯</div>
+            <h2>All caught up in this hive!</h2>
+            <p>You have finished every due card matching your current Deck, Level, and Topic filters. Try switching filters in the sidebar or practice a few extra words.</p>
+            <button class="btn-primary" onclick="practiceExtra()">Practice 5 Extra Words</button>
+          </div>
+        `;
+        return;
+      }
+
+      const word = queue[0];
+      currentCardId = word.id;
+      isRevealed = false;
+      const prog = getCardProgress(word.id);
+      if (state.settings.direction === 'mixed') {
+        currentDirection = Math.random() < 0.5 ? 'de-en' : 'en-de';
+      } else {
+        currentDirection = state.settings.direction;
+      }
+      const isDeToEn = currentDirection === 'de-en';
+      const promptText = isDeToEn ? (word.art ? `${word.art} ${word.de}` : word.de) : word.en;
+      const answerText = isDeToEn ? word.en : (word.art ? `${word.art} ${word.de}` : word.de);
+      const isTyping = state.settings.quizMode === 'type';
+
+      const r1 = computeSM2(prog, 1).label;
+      const r2 = computeSM2(prog, 2).label;
+      const r3 = computeSM2(prog, 3).label;
+      const r4 = computeSM2(prog, 4).label;
+
+      container.innerHTML = `
+        <div class="card-scene">
+          <div class="flashcard">
+            <div class="card-meta">
+              <div class="badge-row">
+                ${getDeckBadge(word.deck)}
+                <span class="pill pill-topic">${escapeHtml(word.topic)}</span>
+                ${isDeToEn ? getGenderBadge(word.art) : ''}
+              </div>
+              <button class="btn-listen" onclick="speakCurrent()" title="Listen (L)">🔊 Listen</button>
+            </div>
+
+            <div class="card-body">
+              <div class="card-prompt-word">${escapeHtml(promptText)}</div>
+              <div class="card-sub-info">${isDeToEn ? escapeHtml(word.pos) : 'Translate to German'}</div>
+
+              ${isTyping ? `
+                <div class="typing-area">
+                  <div class="typing-row">
+                    <input type="text" id="typingInput" class="typing-input" placeholder="Type your answer..." autocomplete="off" onkeydown="if(event.key==='Enter'){checkTypedAnswer();}" />
+                    <button class="btn-primary" style="padding:10px 16px;" onclick="checkTypedAnswer()">Check</button>
+                  </div>
+                  <div class="typing-feedback" id="typingFeedback"></div>
+                </div>
+              ` : ''}
+
+              <div class="card-answer-block" id="answerBlock">
+                <div class="card-translation">${escapeHtml(answerText)}</div>
+                ${word.plural ? `<div class="card-plural">Plural: ${escapeHtml(word.plural)}</div>` : ''}
+                <div class="card-example">
+                  <div class="card-example-de">${escapeHtml(word.exDe)}</div>
+                  <div class="card-example-en">${escapeHtml(word.exEn)}</div>
+                </div>
+              </div>
+            </div>
+
+            <div class="card-footer-actions">
+              <button class="btn-secondary" onclick="openLearnPanel()">🐝 Don't know? Learn this word</button>
+              <button class="btn-primary" id="btnReveal" onclick="revealAnswer()">Show Answer</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="rating-grid" id="ratingGrid" style="margin-top:14px;">
+          <button class="rate-btn rate-again" onclick="rateCard(1)">Again (1)<small>${r1}</small></button>
+          <button class="rate-btn rate-hard" onclick="rateCard(2)">Hard (2)<small>${r2}</small></button>
+          <button class="rate-btn rate-good" onclick="rateCard(3)">Good (3)<small>${r3}</small></button>
+          <button class="rate-btn rate-easy" onclick="rateCard(4)">Easy (4)<small>${r4}</small></button>
+        </div>
+      `;
+
+      if (isTyping) {
+        const inp = document.getElementById('typingInput');
+        if (inp) setTimeout(() => inp.focus(), 50);
+      }
+
+      if (state.settings.autoPlay && isDeToEn) {
+        setTimeout(() => speakCurrent(), 150);
+      }
+    }
+
+    function revealAnswer() {
+      if (isRevealed) return;
+      isRevealed = true;
+      const ans = document.getElementById('answerBlock');
+      const grid = document.getElementById('ratingGrid');
+      const btn = document.getElementById('btnReveal');
+      if (ans) ans.classList.add('visible');
+      if (grid) grid.classList.add('visible');
+      if (btn) btn.style.display = 'none';
+      if (state.settings.autoPlay && currentDirection === 'en-de') {
+        speakCurrent();
+      }
+    }
+
+    function normalizeText(str) {
+      return str.toLowerCase().trim()
+        .replace(/^(der|die|das)\s+/i, '')
+        .replace(/[.,!?;:()]/g, '')
+        .replace(/\s+/g, ' ');
+    }
+
+    function checkTypedAnswer() {
+      const w = getAllVocab().find(x => x.id === currentCardId);
+      const inp = document.getElementById('typingInput');
+      const fb = document.getElementById('typingFeedback');
+      if (!w || !inp || !fb) return;
+
+      const userVal = normalizeText(inp.value);
+      const isDeToEn = currentDirection === 'de-en';
+      const targetRaw = isDeToEn ? w.en : w.de;
+      const targetCandidates = targetRaw.split('/').map(s => normalizeText(s));
+
+      if (!userVal) {
+        fb.className = 'typing-feedback almost';
+        fb.textContent = 'Type an answer first, or click Show Answer.';
+        return;
+      }
+
+      if (targetCandidates.includes(userVal)) {
+        fb.className = 'typing-feedback correct';
+        fb.textContent = `✓ Spot on! "${targetRaw}"`;
+      } else {
+        const fold = s => s.replace(/ä/g, 'a').replace(/ö/g, 'o').replace(/ü/g, 'u').replace(/ß/g, 'ss');
+        if (targetCandidates.map(fold).includes(fold(userVal))) {
+          fb.className = 'typing-feedback almost';
+          fb.textContent = `≈ Almost! Watch the umlauts/ß: "${targetRaw}"`;
+        } else {
+          fb.className = 'typing-feedback wrong';
+          fb.textContent = `✕ Not quite. Expected: "${targetRaw}"`;
+        }
+      }
+      revealAnswer();
+    }
+
+    function rateCard(rating) {
+      if (!currentCardId) return;
+      const prev = getCardProgress(currentCardId);
+      const updated = computeSM2(prev, rating);
+      state.cards[currentCardId] = {
+        reps: updated.reps,
+        interval: updated.interval,
+        ease: updated.ease,
+        dueDate: updated.dueDate,
+        lapses: updated.lapses,
+        status: updated.status
+      };
+
+      // Update short-term queue
+      reQueue = reQueue.filter(id => id !== currentCardId);
+      if (rating === 1) {
+        reQueue.push(currentCardId);
+      }
+
+      // Update daily stats & streak
+      checkDailyRollover();
+      const today = getTodayStr();
+      if (state.stats.lastStudyDate !== today) {
+        state.stats.streak += 1;
+        state.stats.lastStudyDate = today;
+      }
+      state.stats.todayReviews += 1;
+      state.stats.totalReviews += 1;
+      if (rating >= 3) state.stats.goodOrEasy += 1;
+
+      saveState();
+      closeLearnPanel();
+      renderStudy();
+    }
+
+    function openLearnPanel() {
+      const w = getAllVocab().find(x => x.id === currentCardId);
+      if (!w) return;
+      const panel = document.getElementById('learnPanel');
+      const content = document.getElementById('learnPanelContent');
+
+      let artTip = 'Not a noun — no gender article needed.';
+      if (w.art === 'der') artTip = 'Masculine (der) — picture a blue honey jar next to it.';
+      if (w.art === 'die') artTip = 'Feminine (die) — picture a warm coral ribbon on it.';
+      if (w.art === 'das') artTip = 'Neuter (das) — picture a fresh sage leaf on it.';
+
+      content.innerHTML = `
+        <div class="learn-box">
+          <strong>Meaning &amp; Form</strong>
+          <div><b>${escapeHtml(w.art ? w.art + ' ' + w.de : w.de)}</b> — ${escapeHtml(w.en)}</div>
+          <div style="margin-top:4px;font-size:0.8rem;color:var(--text-muted);">Part of speech: ${escapeHtml(w.pos)}${w.plural ? ' · Plural: ' + escapeHtml(w.plural) : ''}</div>
+        </div>
+        <div class="learn-box">
+          <strong>Article / Memory Tip</strong>
+          <div>${artTip}</div>
+        </div>
+        <div class="learn-box" style="grid-column: 1 / -1;">
+          <strong>Example in Context</strong>
+          <div style="font-weight:700;">${escapeHtml(w.exDe)}</div>
+          <div style="color:var(--text-muted);font-size:0.84rem;margin-top:2px;">${escapeHtml(w.exEn)}</div>
+        </div>
+      `;
+
+      // Re-queue word to come back soon
+      if (!reQueue.includes(w.id)) {
+        reQueue.push(w.id);
+      }
+      panel.classList.add('open');
+      revealAnswer();
+    }
+
+    function closeLearnPanel() {
+      document.getElementById('learnPanel').classList.remove('open');
+    }
+
+    function practiceExtra() {
+      const filtered = getFilteredVocab();
+      const picks = filtered.slice().sort(() => Math.random() - 0.5).slice(0, 5);
+      reQueue = picks.map(w => w.id);
+      renderStudy();
+      showToast('Added 5 extra words to your practice queue.');
+    }
+
+    // =========================================================================
+    // 7. WORD EXPLORER VIEW
+    // =========================================================================
+    function renderExplorer() {
+      const q = document.getElementById('explorerSearch').value.toLowerCase().trim();
+      const dk = document.getElementById('explorerDeck').value;
+      const lvl = document.getElementById('explorerLevel').value;
+      const st = document.getElementById('explorerStatus').value;
+      const body = document.getElementById('explorerBody');
+
+      const rows = getAllVocab().filter(w => {
+        if (dk !== 'all' && w.deck !== dk) return false;
+        if (lvl !== 'all' && w.level !== lvl) return false;
+        const p = getCardProgress(w.id);
+        if (st !== 'all' && p.status !== st) return false;
+        if (q) {
+          const hay = `${w.art} ${w.de} ${w.en} ${w.topic} ${w.deck}`.toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      });
+
+      if (rows.length === 0) {
+        body.innerHTML = '<tr><td colspan="6" style="text-align:center;color:var(--text-muted);padding:28px;">No matching words found.</td></tr>';
+        return;
+      }
+
+      body.innerHTML = rows.map(w => {
+        const p = getCardProgress(w.id);
+        const deDisplay = w.art ? `${getGenderBadge(w.art)} <b>${escapeHtml(w.de)}</b>` : `<b>${escapeHtml(w.de)}</b>`;
+        const speakText = (w.art ? `${w.art} ${w.de}` : w.de).replace(/'/g, "\\'");
+        return `
+          <tr>
+            <td>${deDisplay}</td>
+            <td>${escapeHtml(w.en)}</td>
+            <td>${getDeckBadge(w.deck)}</td>
+            <td>${escapeHtml(w.topic)}</td>
+            <td><span class="status-badge status-${p.status}">${p.status}</span></td>
+            <td><button class="btn-listen" style="padding:4px 9px;font-size:0.75rem;" onclick="speakGerman('${speakText}')">🔊</button></td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    // =========================================================================
+    // 8. PROGRESS DASHBOARD VIEW
+    // =========================================================================
+    function renderDashboard() {
+      checkDailyRollover();
+      const goal = state.settings.dailyGoal;
+      const done = state.stats.todayReviews;
+      const pct = Math.min(100, Math.round((done / goal) * 100));
+
+      document.getElementById('dashGoalText').textContent = `${done} / ${goal} reviews today`;
+      document.getElementById('dashGoalPct').textContent = `${pct}%`;
+      document.getElementById('dashGoalBar').style.width = `${pct}%`;
+      document.getElementById('statToday').textContent = done;
+      document.getElementById('statStreak').textContent = state.stats.streak;
+
+      const allWords = getAllVocab();
+      const masteredCount = allWords.filter(w => getCardProgress(w.id).status === 'mastered').length;
+      document.getElementById('statMastered').textContent = masteredCount;
+      document.getElementById('statMasteredSub').textContent = `of ${allWords.length} total words`;
+
+      const retEl = document.getElementById('statRetention');
+      if (state.stats.totalReviews > 0) {
+        retEl.textContent = `${Math.round((state.stats.goodOrEasy / state.stats.totalReviews) * 100)}%`;
+      } else {
+        retEl.textContent = '—';
+      }
+
+      // SVG Honeycomb Hive Mastery per topic
+      const hiveGrid = document.getElementById('hiveGrid');
+      hiveGrid.innerHTML = TOPICS.map(topic => {
+        const words = allWords.filter(w => w.topic === topic);
+        const mastered = words.filter(w => getCardProgress(w.id).status === 'mastered').length;
+        const tPct = words.length ? Math.round((mastered / words.length) * 100) : 0;
+        const fill = tPct >= 75 ? '#3B8246' : tPct >= 30 ? '#E69F00' : '#F3E2B8';
+        const txtColor = tPct >= 30 ? '#FFFFFF' : '#2C221E';
+
+        return `
+          <div class="hive-card">
+            <svg class="hive-hex" viewBox="0 0 60 60" aria-hidden="true">
+              <polygon points="30,3 54,16.5 54,43.5 30,57 6,43.5 6,16.5" fill="${fill}" stroke="#D9822B" stroke-width="2"/>
+              <text x="30" y="34" text-anchor="middle" font-size="13" font-weight="800" fill="${txtColor}">${tPct}%</text>
+            </svg>
+            <div class="hive-meta">
+              <div class="hive-name">${escapeHtml(topic)}</div>
+              <div class="hive-stats">${mastered} / ${words.length} mastered</div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    // =========================================================================
+    // 9. GOETHE CSV / TEXT IMPORT, EXPORT & RESET
+    // =========================================================================
+    function openImportVocabModal() {
+      document.getElementById('importVocabModal').classList.add('open');
+    }
+
+    function closeImportVocabModal() {
+      document.getElementById('importVocabModal').classList.remove('open');
+    }
+
+    function handleVocabFileUpload(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        document.getElementById('csvImportInput').value = reader.result || '';
+      };
+      reader.readAsText(file);
+      event.target.value = '';
+    }
+
+    function processVocabImport() {
+      const raw = document.getElementById('csvImportInput').value.trim();
+      if (!raw) {
+        showToast('Please paste some lines or choose a file first.');
+        return;
+      }
+      const lines = raw.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+      let nextId = Math.max(1000, ...getAllVocab().map(w => Number(w.id) || 0)) + 1;
+      let added = 0;
+
+      for (const line of lines) {
+        const delim = line.includes('\t') ? '\t' : ',';
+        const parts = line.split(delim).map(s => s.trim());
+        if (parts.length < 2) continue;
+
+        let deFull = parts[0];
+        const en = parts[1];
+        const level = (parts[2] && parts[2].toUpperCase() === 'A2') ? 'A2' : 'A1';
+        const topic = parts[3] || 'Greetings & Basics';
+        const exDe = parts[4] || '';
+
+        let art = '';
+        let de = deFull;
+        const artMatch = deFull.match(/^(der|die|das)\s+(.+)$/i);
+        if (artMatch) {
+          art = artMatch[1].toLowerCase();
+          de = artMatch[2].trim();
+        }
+
+        if (!de || !en) continue;
+        state.customVocab.push({
+          id: nextId++,
+          de,
+          en,
+          art,
+          plural: '',
+          pos: art ? 'noun' : 'word',
+          level,
+          topic,
+          deck: 'Custom',
+          exDe,
+          exEn: ''
+        });
+        added += 1;
+      }
+
+      if (added > 0) {
+        saveState();
+        closeImportVocabModal();
+        document.getElementById('csvImportInput').value = '';
+        renderStudy();
+        renderExplorer();
+        renderDashboard();
+        showToast(`Imported ${added} custom words!`);
+      } else {
+        showToast('No valid lines found. Use: German, English, Level, Topic, Example');
+      }
+    }
+
+    // =========================================================================
+    // 10. DATA EXPORT / IMPORT / RESET
+    // =========================================================================
+    // 9. DATA EXPORT / IMPORT / RESET
+    // =========================================================================
+    function exportData() {
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `honigwort-backup-${getTodayStr()}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('Progress exported as JSON.');
+    }
+
+    function importData(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const parsed = JSON.parse(reader.result);
+          if (!parsed || typeof parsed !== 'object') throw new Error('Invalid');
+          const def = createDefaultState();
+          state = {
+            settings: Object.assign({}, def.settings, parsed.settings || {}),
+            stats: Object.assign({}, def.stats, parsed.stats || {}),
+            cards: parsed.cards || {},
+            customVocab: Array.isArray(parsed.customVocab) ? parsed.customVocab : (state.customVocab || [])
+          };
+          saveState();
+          syncSidebarUI();
+          renderStudy();
+          showToast('Progress imported successfully!');
+        } catch (err) {
+          showToast('Could not import file. Invalid JSON format.');
+        }
+      };
+      reader.readAsText(file);
+      event.target.value = '';
+    }
+
+    function openResetModal() {
+      document.getElementById('resetModal').classList.add('open');
+    }
+
+    function closeResetModal() {
+      document.getElementById('resetModal').classList.remove('open');
+    }
+
+    function confirmReset() {
+      state = createDefaultState();
+      reQueue = [];
+      currentCardId = null;
+      isRevealed = false;
+      saveState();
+      closeResetModal();
+      syncSidebarUI();
+      renderStudy();
+      renderDashboard();
+      showToast('All progress has been reset.');
+    }
+
+    // =========================================================================
+    // 10. KEYBOARD SHORTCUTS & HELPERS
+    // =========================================================================
+    document.addEventListener('keydown', e => {
+      const tag = (e.target && e.target.tagName) ? e.target.tagName.toLowerCase() : '';
+      if (tag === 'input' || tag === 'textarea' || tag === 'select') return;
+      const studyActive = document.getElementById('view-study').classList.contains('active');
+      if (!studyActive || !currentCardId) return;
+
+      if (e.code === 'Space') {
+        e.preventDefault();
+        if (!isRevealed) revealAnswer();
+      } else if (e.key === 'l' || e.key === 'L') {
+        speakCurrent();
+      } else if (isRevealed && ['1', '2', '3', '4'].includes(e.key)) {
+        rateCard(Number(e.key));
+      }
+    });
+
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.classList.add('show');
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => t.classList.remove('show'), 2600);
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    // =========================================================================
+    // 11. PWA INSTALL PROMPT & INIT
+    // =========================================================================
+    let deferredInstallPrompt = null;
+
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      deferredInstallPrompt = e;
+      const btn = document.getElementById('installAppBtn');
+      if (btn) btn.style.display = 'flex';
+    });
+
+    window.addEventListener('appinstalled', () => {
+      deferredInstallPrompt = null;
+      const btn = document.getElementById('installAppBtn');
+      if (btn) btn.style.display = 'none';
+      showToast('HonigWort installed!');
+    });
+
+    async function triggerPwaInstall() {
+      if (!deferredInstallPrompt) return;
+      deferredInstallPrompt.prompt();
+      try {
+        await deferredInstallPrompt.userChoice;
+      } finally {
+        deferredInstallPrompt = null;
+        const btn = document.getElementById('installAppBtn');
+        if (btn) btn.style.display = 'none';
+      }
+    }
+
+    function init() {
+      // Populate topic dropdown in sidebar
+      const sel = document.getElementById('topicSelect');
+      TOPICS.forEach(t => {
+        const opt = document.createElement('option');
+        opt.value = t;
+        opt.textContent = t;
+        sel.appendChild(opt);
+      });
+
+      checkDailyRollover();
+      syncSidebarUI();
+      renderStudy();
+
+      // Register Service Worker for PWA offline support (works on HTTPS / GitHub Pages / localhost)
+      if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
+        navigator.serviceWorker.register('./sw.js', { scope: './' }).catch(() => {});
+      }
+    }
+
+    window.addEventListener('DOMContentLoaded', init);
+  </script>
+</body>
+</html>
