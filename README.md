@@ -5,8 +5,8 @@ A zero-dependency Progressive Web App for learning Goethe A1–A2 German vocabul
 ## Features
 
 - **Curated Goethe A1–A2 Bank**: 280 words across 13 topics ("Hives") with gender articles (`der`/`die`/`das`), plurals, and example sentences.
-- **SM-2 Spaced Repetition**: Adaptive review scheduling (*Again*, *Hard*, *Good*, *Easy*) persisted locally in `localStorage`.
-- **Flexible Study Modes**: `DE → EN`, `EN → DE`, or `Mixed` direction; Flip Card or Type Answer quiz mode with umlaut-aware feedback.
+- **SM-2 Spaced Repetition**: Auto-graded scheduling persisted locally in `localStorage`. Missed words return after 3 cards in the same session until answered correctly, then schedule across days (`1d → 6d → longer`, shortened per lapse).
+- **Type-to-Answer Practice**: `DE → EN`, `EN → DE`, or `Mixed` direction with umlaut/ß helper buttons, smart answer matching, and a **Don't know — Show Answer** reveal button.
 - **German Pronunciation**: Built-in `de-DE` speech synthesis with adjustable speed (`0.75x`, `1.0x`, `1.25x`) and optional auto-play.
 - **Word Explorer & Progress Dashboard**: Filterable word table, daily streak & nectar goal tracker, and honeycomb mastery grid.
 - **Custom Import & JSON Backup**: Import your own Goethe CSV/TSV word lists and export/import full progress backups.

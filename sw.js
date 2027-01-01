@@ -1,4 +1,4 @@
-const CACHE_NAME = 'honigwort-v1';
+const CACHE_NAME = 'honigwort-v2';
 const APP_SHELL = [
   './',
   './index.html',

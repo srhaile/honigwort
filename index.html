@@ -739,6 +739,46 @@
       box-shadow: 0 0 0 3px rgba(230, 159, 0, 0.2);
     }
 
+    .typing-input:disabled {
+      opacity: 0.72;
+      cursor: default;
+    }
+
+    .umlaut-bar {
+      display: flex;
+      justify-content: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .umlaut-btn {
+      min-width: 34px;
+      padding: 4px 10px;
+      border-radius: 6px;
+      background: var(--bg-subtle);
+      border: 1px solid var(--border-amber);
+      font-size: 0.85rem;
+      font-weight: 700;
+      color: var(--text-espresso);
+      transition: all 0.12s ease;
+    }
+
+    .umlaut-btn:hover:not(:disabled) {
+      background: var(--honey-light);
+      border-color: var(--border-strong);
+    }
+
+    .umlaut-btn:disabled {
+      opacity: 0.45;
+      cursor: default;
+    }
+
+    .pill-retry {
+      background: var(--crimson-bg);
+      color: var(--crimson-again);
+      border: 1px solid #F2C4C0;
+    }
+
     .typing-feedback {
       font-size: 0.86rem;
       font-weight: 700;
@@ -789,9 +829,15 @@
       transition: all 0.15s ease;
     }
 
-    .btn-primary:hover {
+    .btn-primary:hover:not(:disabled) {
       background: var(--honey-dark);
       transform: translateY(-1px);
+    }
+
+    .btn-primary:disabled {
+      opacity: 0.55;
+      cursor: default;
+      box-shadow: none;
     }
 
     .btn-secondary {
@@ -808,64 +854,6 @@
     .btn-secondary:hover {
       background: var(--honey-light);
       border-color: var(--border-strong);
-    }
-
-    /* Rating Buttons (SM-2) */
-    .rating-grid {
-      display: none;
-      grid-template-columns: repeat(4, 1fr);
-      gap: 10px;
-    }
-
-    .rating-grid.visible {
-      display: grid;
-    }
-
-    .rate-btn {
-      padding: 12px 10px;
-      border-radius: var(--radius-md);
-      font-weight: 800;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 3px;
-      border: 1.5px solid transparent;
-      transition: transform 0.12s ease, box-shadow 0.12s ease;
-    }
-
-    .rate-btn:hover {
-      transform: translateY(-2px);
-      box-shadow: var(--shadow-sm);
-    }
-
-    .rate-btn small {
-      font-size: 0.72rem;
-      font-weight: 600;
-      opacity: 0.85;
-    }
-
-    .rate-again {
-      background: var(--crimson-bg);
-      color: var(--crimson-again);
-      border-color: #F2C4C0;
-    }
-
-    .rate-hard {
-      background: var(--hard-bg);
-      color: var(--hard-orange);
-      border-color: #F5CEAA;
-    }
-
-    .rate-good {
-      background: var(--sage-bg);
-      color: var(--sage-good);
-      border-color: #B7DEC0;
-    }
-
-    .rate-easy {
-      background: var(--sky-bg);
-      color: var(--sky-easy);
-      border-color: #BBDDF2;
     }
 
     /* Inline Learn Panel */
@@ -1258,10 +1246,6 @@
         min-height: 290px;
       }
 
-      .rating-grid {
-        grid-template-columns: repeat(2, 1fr);
-      }
-
       .nav-tab {
         padding: 8px 12px;
         font-size: 0.82rem;
@@ -1333,16 +1317,7 @@
         </select>
       </div>
 
-      <!-- 5. Quiz Mode -->
-      <div class="setting-group">
-        <div class="setting-label">Quiz Mode</div>
-        <div class="seg-control">
-          <button class="seg-btn active" id="mode-flip" onclick="setSetting('quizMode', 'flip')">Flip Card</button>
-          <button class="seg-btn" id="mode-type" onclick="setSetting('quizMode', 'type')">Type Answer</button>
-        </div>
-      </div>
-
-      <!-- 6. Daily Nectar Goal -->
+      <!-- 5. Daily Nectar Goal -->
       <div class="setting-group">
         <div class="setting-label">
           Daily Nectar Goal
@@ -1448,7 +1423,7 @@
 
           <!-- Keyboard Shortcuts Hint -->
           <div class="shortcuts-hint">
-            Shortcuts: <kbd>Space</kbd> Flip &nbsp;·&nbsp; <kbd>1</kbd>–<kbd>4</kbd> Rate &nbsp;·&nbsp; <kbd>L</kbd> Listen
+            Shortcuts: <kbd>Enter</kbd> Check / Next &nbsp;·&nbsp; <kbd>Esc</kbd> Don't know &nbsp;·&nbsp; <kbd>L</kbd> Listen
           </div>
         </div>
       </section>
@@ -1526,7 +1501,7 @@
           <div class="stat-card">
             <div class="stat-card-label">Retention Rate</div>
             <div class="stat-card-value" id="statRetention">—</div>
-            <div class="stat-card-sub">Good / Easy ratings</div>
+            <div class="stat-card-sub">Correct answers</div>
           </div>
         </div>
 
@@ -1932,7 +1907,6 @@
           deck: 'all',
           level: 'all',
           topic: 'all',
-          quizMode: 'flip',
           dailyGoal: 20,
           autoPlay: false,
           speechRate: 1.0
@@ -1950,11 +1924,14 @@
       };
     }
 
+    const RETRY_GAP = 3; // other cards shown before a missed word comes back in this session
     let state = loadState();
     let currentCardId = null;
     let currentDirection = 'de-en';
     let isRevealed = false;
-    let reQueue = []; // short-term queue for "Learn this word" / "Again"
+    let sessionStep = 0;
+    let retryQueue = []; // [{ id, readyAt }] for missed words
+    let extraQueue = []; // [id] for "Practice 5 Extra Words"
 
     function loadState() {
       try {
@@ -2080,18 +2057,54 @@
       const today = getTodayStr();
       const filtered = getFilteredVocab();
       const ids = new Set(filtered.map(w => w.id));
-      const all = getAllVocab();
-      const due = filtered.filter(w => {
-        const p = getCardProgress(w.id);
-        return p.status === 'new' || p.dueDate <= today;
-      });
-      // Keep any re-queued items at the front
-      const validReQueue = reQueue.filter(id => ids.has(id));
-      const seen = new Set(validReQueue);
-      const result = validReQueue.map(id => all.find(w => w.id === id)).filter(Boolean);
-      for (const w of due) {
-        if (!seen.has(w.id)) result.push(w);
+      const byId = new Map(filtered.map(w => [w.id, w]));
+
+      const validRetries = retryQueue
+        .filter(item => ids.has(item.id))
+        .slice()
+        .sort((a, b) => a.readyAt - b.readyAt);
+
+      const readyRetries = validRetries.filter(item => item.readyAt <= sessionStep);
+      const waitingRetries = validRetries.filter(item => item.readyAt > sessionStep);
+      const waitingSet = new Set(waitingRetries.map(item => item.id));
+
+      const result = [];
+      const seen = new Set();
+
+      // 1. Missed words whose cooldown has elapsed come back now
+      for (const item of readyRetries) {
+        if (!seen.has(item.id)) {
+          seen.add(item.id);
+          result.push(byId.get(item.id));
+        }
       }
+
+      // 2. Extra practice words (if any)
+      for (const id of extraQueue) {
+        if (ids.has(id) && !seen.has(id) && !waitingSet.has(id)) {
+          seen.add(id);
+          result.push(byId.get(id));
+        }
+      }
+
+      // 3. Regular due cards (excluding words currently cooling down in retryQueue)
+      for (const w of filtered) {
+        if (seen.has(w.id) || waitingSet.has(w.id)) continue;
+        const p = getCardProgress(w.id);
+        if (p.status === 'new' || p.dueDate <= today) {
+          seen.add(w.id);
+          result.push(w);
+        }
+      }
+
+      // 4. Fallback: waiting missed words appear once no other due cards remain
+      for (const item of waitingRetries) {
+        if (!seen.has(item.id)) {
+          seen.add(item.id);
+          result.push(byId.get(item.id));
+        }
+      }
+
       return result;
     }
 
@@ -2130,8 +2143,9 @@
       state.settings[key] = value;
       saveState();
       syncSidebarUI();
-      if (key === 'direction' || key === 'quizMode') {
+      if (key === 'direction') {
         isRevealed = false;
+        closeLearnPanel();
         renderStudy();
       } else if (key === 'dailyGoal') {
         updateHeaderStats();
@@ -2141,7 +2155,9 @@
 
     function setFilter(key, value) {
       state.settings[key] = value;
-      reQueue = [];
+      retryQueue = [];
+      extraQueue = [];
+      sessionStep = 0;
       currentCardId = null;
       isRevealed = false;
       saveState();
@@ -2153,8 +2169,6 @@
       document.getElementById('dir-de-en').classList.toggle('active', state.settings.direction === 'de-en');
       document.getElementById('dir-en-de').classList.toggle('active', state.settings.direction === 'en-de');
       document.getElementById('dir-mixed').classList.toggle('active', state.settings.direction === 'mixed');
-      document.getElementById('mode-flip').classList.toggle('active', state.settings.quizMode === 'flip');
-      document.getElementById('mode-type').classList.toggle('active', state.settings.quizMode === 'type');
       document.getElementById('deckSelect').value = state.settings.deck;
       document.getElementById('levelSelect').value = state.settings.level;
       document.getElementById('topicSelect').value = state.settings.topic;
@@ -2184,7 +2198,7 @@
     }
 
     // =========================================================================
-    // 6. STUDY VIEW RENDERING & INTERACTIONS
+    // 6. STUDY VIEW RENDERING & INTERACTIONS (TYPE-TO-ANSWER AUTO-GRADED)
     // =========================================================================
     function getGenderBadge(art) {
       if (art === 'der') return '<span class="pill pill-der">der</span>';
@@ -2197,6 +2211,16 @@
       if (deck === 'Goethe A1') return '<span class="pill pill-goethe-a1">Goethe A1</span>';
       if (deck === 'Goethe A2') return '<span class="pill pill-goethe-a2">Goethe A2</span>';
       return '<span class="pill pill-custom">Custom</span>';
+    }
+
+    function insertChar(ch) {
+      const inp = document.getElementById('typingInput');
+      if (!inp || inp.disabled) return;
+      const start = inp.selectionStart ?? inp.value.length;
+      const end = inp.selectionEnd ?? inp.value.length;
+      inp.value = inp.value.slice(0, start) + ch + inp.value.slice(end);
+      inp.focus();
+      inp.setSelectionRange(start + ch.length, start + ch.length);
     }
 
     function renderStudy() {
@@ -2222,7 +2246,7 @@
       const word = queue[0];
       currentCardId = word.id;
       isRevealed = false;
-      const prog = getCardProgress(word.id);
+      const isRetry = retryQueue.some(item => item.id === word.id);
       if (state.settings.direction === 'mixed') {
         currentDirection = Math.random() < 0.5 ? 'de-en' : 'en-de';
       } else {
@@ -2231,12 +2255,7 @@
       const isDeToEn = currentDirection === 'de-en';
       const promptText = isDeToEn ? (word.art ? `${word.art} ${word.de}` : word.de) : word.en;
       const answerText = isDeToEn ? word.en : (word.art ? `${word.art} ${word.de}` : word.de);
-      const isTyping = state.settings.quizMode === 'type';
-
-      const r1 = computeSM2(prog, 1).label;
-      const r2 = computeSM2(prog, 2).label;
-      const r3 = computeSM2(prog, 3).label;
-      const r4 = computeSM2(prog, 4).label;
+      const placeholder = isDeToEn ? 'Type English meaning...' : 'Type German word...';
 
       container.innerHTML = `
         <div class="card-scene">
@@ -2246,6 +2265,7 @@
                 ${getDeckBadge(word.deck)}
                 <span class="pill pill-topic">${escapeHtml(word.topic)}</span>
                 ${isDeToEn ? getGenderBadge(word.art) : ''}
+                ${isRetry ? '<span class="pill pill-retry">Retry</span>' : ''}
               </div>
               <button class="btn-listen" onclick="speakCurrent()" title="Listen (L)">🔊 Listen</button>
             </div>
@@ -2254,15 +2274,21 @@
               <div class="card-prompt-word">${escapeHtml(promptText)}</div>
               <div class="card-sub-info">${isDeToEn ? escapeHtml(word.pos) : 'Translate to German'}</div>
 
-              ${isTyping ? `
-                <div class="typing-area">
-                  <div class="typing-row">
-                    <input type="text" id="typingInput" class="typing-input" placeholder="Type your answer..." autocomplete="off" onkeydown="if(event.key==='Enter'){checkTypedAnswer();}" />
-                    <button class="btn-primary" style="padding:10px 16px;" onclick="checkTypedAnswer()">Check</button>
-                  </div>
-                  <div class="typing-feedback" id="typingFeedback"></div>
+              <div class="typing-area">
+                <div class="typing-row">
+                  <input type="text" id="typingInput" class="typing-input" placeholder="${placeholder}" autocomplete="off" autocapitalize="none" spellcheck="false" onkeydown="if(event.key==='Enter'){event.preventDefault();checkTypedAnswer();}" />
+                  <button class="btn-primary" id="btnCheck" style="padding:10px 16px;" onclick="checkTypedAnswer()">Check</button>
                 </div>
-              ` : ''}
+                ${!isDeToEn ? `
+                  <div class="umlaut-bar" aria-label="German characters">
+                    <button type="button" class="umlaut-btn" onclick="insertChar('ä')">ä</button>
+                    <button type="button" class="umlaut-btn" onclick="insertChar('ö')">ö</button>
+                    <button type="button" class="umlaut-btn" onclick="insertChar('ü')">ü</button>
+                    <button type="button" class="umlaut-btn" onclick="insertChar('ß')">ß</button>
+                  </div>
+                ` : ''}
+                <div class="typing-feedback" id="typingFeedback"></div>
+              </div>
 
               <div class="card-answer-block" id="answerBlock">
                 <div class="card-translation">${escapeHtml(answerText)}</div>
@@ -2275,39 +2301,41 @@
             </div>
 
             <div class="card-footer-actions">
-              <button class="btn-secondary" onclick="openLearnPanel()">🐝 Don't know? Learn this word</button>
-              <button class="btn-primary" id="btnReveal" onclick="revealAnswer()">Show Answer</button>
+              <button class="btn-secondary" id="btnDontKnow" onclick="dontKnowCard()">Don't know — Show Answer</button>
+              <button class="btn-secondary" id="btnWordTip" style="display:none;" onclick="openLearnPanel()">🐝 Word Tip</button>
+              <button class="btn-primary" id="btnNext" style="display:none;" onclick="nextCard()">Next Word →</button>
             </div>
           </div>
         </div>
-
-        <div class="rating-grid" id="ratingGrid" style="margin-top:14px;">
-          <button class="rate-btn rate-again" onclick="rateCard(1)">Again (1)<small>${r1}</small></button>
-          <button class="rate-btn rate-hard" onclick="rateCard(2)">Hard (2)<small>${r2}</small></button>
-          <button class="rate-btn rate-good" onclick="rateCard(3)">Good (3)<small>${r3}</small></button>
-          <button class="rate-btn rate-easy" onclick="rateCard(4)">Easy (4)<small>${r4}</small></button>
-        </div>
       `;
 
-      if (isTyping) {
-        const inp = document.getElementById('typingInput');
-        if (inp) setTimeout(() => inp.focus(), 50);
-      }
+      const inp = document.getElementById('typingInput');
+      if (inp) setTimeout(() => inp.focus(), 50);
 
       if (state.settings.autoPlay && isDeToEn) {
         setTimeout(() => speakCurrent(), 150);
       }
     }
 
-    function revealAnswer() {
-      if (isRevealed) return;
+    function finishCardUI() {
       isRevealed = true;
       const ans = document.getElementById('answerBlock');
-      const grid = document.getElementById('ratingGrid');
-      const btn = document.getElementById('btnReveal');
+      const inp = document.getElementById('typingInput');
+      const btnCheck = document.getElementById('btnCheck');
+      const btnDontKnow = document.getElementById('btnDontKnow');
+      const btnWordTip = document.getElementById('btnWordTip');
+      const btnNext = document.getElementById('btnNext');
+
       if (ans) ans.classList.add('visible');
-      if (grid) grid.classList.add('visible');
-      if (btn) btn.style.display = 'none';
+      if (inp) inp.disabled = true;
+      if (btnCheck) btnCheck.disabled = true;
+      document.querySelectorAll('.umlaut-btn').forEach(b => { b.disabled = true; });
+      if (btnDontKnow) btnDontKnow.style.display = 'none';
+      if (btnWordTip) btnWordTip.style.display = 'inline-flex';
+      if (btnNext) {
+        btnNext.style.display = 'inline-flex';
+        setTimeout(() => btnNext.focus(), 30);
+      }
       if (state.settings.autoPlay && currentDirection === 'en-de') {
         speakCurrent();
       }
@@ -2315,12 +2343,32 @@
 
     function normalizeText(str) {
       return str.toLowerCase().trim()
+        .replace(/[’‘]/g, "'")
         .replace(/^(der|die|das)\s+/i, '')
         .replace(/[.,!?;:()]/g, '')
         .replace(/\s+/g, ' ');
     }
 
+    function buildTargetCandidates(raw, isDeToEn) {
+      const candidates = new Set();
+      for (const part of raw.split('/')) {
+        const cleaned = normalizeText(part);
+        if (cleaned) candidates.add(cleaned);
+        const withoutParens = normalizeText(part.replace(/\([^)]*\)/g, ''));
+        if (withoutParens) candidates.add(withoutParens);
+        if (isDeToEn && withoutParens.startsWith('to ')) {
+          const bareVerb = withoutParens.slice(3).trim();
+          if (bareVerb) candidates.add(bareVerb);
+        }
+      }
+      return Array.from(candidates);
+    }
+
     function checkTypedAnswer() {
+      if (isRevealed) {
+        nextCard();
+        return;
+      }
       const w = getAllVocab().find(x => x.id === currentCardId);
       const inp = document.getElementById('typingInput');
       const fb = document.getElementById('typingFeedback');
@@ -2329,32 +2377,48 @@
       const userVal = normalizeText(inp.value);
       const isDeToEn = currentDirection === 'de-en';
       const targetRaw = isDeToEn ? w.en : w.de;
-      const targetCandidates = targetRaw.split('/').map(s => normalizeText(s));
+      const targetCandidates = buildTargetCandidates(targetRaw, isDeToEn);
 
       if (!userVal) {
         fb.className = 'typing-feedback almost';
-        fb.textContent = 'Type an answer first, or click Show Answer.';
+        fb.textContent = 'Type your answer first, or click "Don\'t know — Show Answer".';
+        inp.focus();
         return;
       }
 
       if (targetCandidates.includes(userVal)) {
+        const updated = recordReview(3);
         fb.className = 'typing-feedback correct';
-        fb.textContent = `✓ Spot on! "${targetRaw}"`;
+        fb.textContent = `✓ Correct! "${targetRaw}" · Next review in ${updated.label}`;
       } else {
         const fold = s => s.replace(/ä/g, 'a').replace(/ö/g, 'o').replace(/ü/g, 'u').replace(/ß/g, 'ss');
         if (targetCandidates.map(fold).includes(fold(userVal))) {
+          const updated = recordReview(2);
           fb.className = 'typing-feedback almost';
-          fb.textContent = `≈ Almost! Watch the umlauts/ß: "${targetRaw}"`;
+          fb.textContent = `≈ Almost! Watch the umlauts/ß: "${targetRaw}" · Next review in ${updated.label}`;
         } else {
+          recordReview(1);
           fb.className = 'typing-feedback wrong';
-          fb.textContent = `✕ Not quite. Expected: "${targetRaw}"`;
+          fb.textContent = `✕ Not quite. Expected: "${targetRaw}" · Repeating in ${RETRY_GAP} cards`;
         }
       }
-      revealAnswer();
+      finishCardUI();
     }
 
-    function rateCard(rating) {
-      if (!currentCardId) return;
+    function dontKnowCard() {
+      if (isRevealed || !currentCardId) return;
+      const fb = document.getElementById('typingFeedback');
+      recordReview(1);
+      if (fb) {
+        fb.className = 'typing-feedback wrong';
+        fb.textContent = `🐝 Answer shown — this word will come back in ${RETRY_GAP} cards.`;
+      }
+      finishCardUI();
+      openLearnPanel();
+    }
+
+    function recordReview(rating) {
+      if (!currentCardId) return null;
       const prev = getCardProgress(currentCardId);
       const updated = computeSM2(prev, rating);
       state.cards[currentCardId] = {
@@ -2366,10 +2430,11 @@
         status: updated.status
       };
 
-      // Update short-term queue
-      reQueue = reQueue.filter(id => id !== currentCardId);
+      // Update session queues: remove old entries, re-insert missed words RETRY_GAP cards later
+      extraQueue = extraQueue.filter(id => id !== currentCardId);
+      retryQueue = retryQueue.filter(item => item.id !== currentCardId);
       if (rating === 1) {
-        reQueue.push(currentCardId);
+        retryQueue.push({ id: currentCardId, readyAt: sessionStep + RETRY_GAP + 1 });
       }
 
       // Update daily stats & streak
@@ -2384,6 +2449,13 @@
       if (rating >= 3) state.stats.goodOrEasy += 1;
 
       saveState();
+      updateHeaderStats();
+      return updated;
+    }
+
+    function nextCard() {
+      if (!isRevealed) return;
+      sessionStep += 1;
       closeLearnPanel();
       renderStudy();
     }
@@ -2416,12 +2488,7 @@
         </div>
       `;
 
-      // Re-queue word to come back soon
-      if (!reQueue.includes(w.id)) {
-        reQueue.push(w.id);
-      }
       panel.classList.add('open');
-      revealAnswer();
     }
 
     function closeLearnPanel() {
@@ -2431,7 +2498,7 @@
     function practiceExtra() {
       const filtered = getFilteredVocab();
       const picks = filtered.slice().sort(() => Math.random() - 0.5).slice(0, 5);
-      reQueue = picks.map(w => w.id);
+      extraQueue = picks.map(w => w.id);
       renderStudy();
       showToast('Added 5 extra words to your practice queue.');
     }
@@ -2665,7 +2732,9 @@
 
     function confirmReset() {
       state = createDefaultState();
-      reQueue = [];
+      retryQueue = [];
+      extraQueue = [];
+      sessionStep = 0;
       currentCardId = null;
       isRevealed = false;
       saveState();
@@ -2680,18 +2749,24 @@
     // 10. KEYBOARD SHORTCUTS & HELPERS
     // =========================================================================
     document.addEventListener('keydown', e => {
-      const tag = (e.target && e.target.tagName) ? e.target.tagName.toLowerCase() : '';
-      if (tag === 'input' || tag === 'textarea' || tag === 'select') return;
+      if (document.querySelector('.modal-overlay.open')) return;
       const studyActive = document.getElementById('view-study').classList.contains('active');
       if (!studyActive || !currentCardId) return;
 
-      if (e.code === 'Space') {
+      if (e.key === 'Escape' && !isRevealed) {
         e.preventDefault();
-        if (!isRevealed) revealAnswer();
+        dontKnowCard();
+        return;
+      }
+
+      const tag = (e.target && e.target.tagName) ? e.target.tagName.toLowerCase() : '';
+      if (tag === 'input' || tag === 'textarea' || tag === 'select') return;
+
+      if ((e.key === 'Enter' || e.code === 'Space') && isRevealed) {
+        e.preventDefault();
+        nextCard();
       } else if (e.key === 'l' || e.key === 'L') {
         speakCurrent();
-      } else if (isRevealed && ['1', '2', '3', '4'].includes(e.key)) {
-        rateCard(Number(e.key));
       }
     });
 
